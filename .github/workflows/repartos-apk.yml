@@ -32,16 +32,9 @@ jobs:
             "android": { "allowMixedContent": false }
           }
           EOF
-          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
           npx cap add android
           npx cap sync android
-      - name: Aplicar identidad visual
-        run: |
-          node <<'NODE'
-          const sharp=require('sharp'),fs=require('fs'),path=require('path');
-          const src='logo_picada.jpg',sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
-          (async()=>{for(const [d,n] of Object.entries(sizes)){const p=path.join('android/app/src/main/res','mipmap-'+d);fs.mkdirSync(p,{recursive:true});await sharp(src).resize(n,n,{fit:'contain',background:'#100b07'}).png().toFile(path.join(p,'ic_launcher.png'));await sharp(src).resize(n,n,{fit:'contain',background:'#100b07'}).png().toFile(path.join(p,'ic_launcher_round.png'));}})().catch(e=>{console.error(e);process.exit(1)});
-          NODE
       - name: Compilar APK Android
         run: |
           cd android
