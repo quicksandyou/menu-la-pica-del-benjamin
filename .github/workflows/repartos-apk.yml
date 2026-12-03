@@ -1,0 +1,55 @@
+name: Construir APK de control de carreras
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "repartidor-app/**"
+      - ".github/workflows/repartos-apk.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Preparar aplicación independiente
+        run: |
+          mkdir -p www
+          cp repartidor-app/index.html www/index.html
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "cl.benjamin.repartos",
+            "appName": "Picá Repartos",
+            "webDir": "www",
+            "android": { "allowMixedContent": false }
+          }
+          EOF
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp
+          npx cap add android
+          npx cap sync android
+      - name: Aplicar identidad visual
+        run: |
+          node <<'NODE'
+          const sharp=require('sharp'),fs=require('fs'),path=require('path');
+          const src='logo_picada.jpg',sizes={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
+          (async()=>{for(const [d,n] of Object.entries(sizes)){const p=path.join('android/app/src/main/res','mipmap-'+d);fs.mkdirSync(p,{recursive:true});await sharp(src).resize(n,n,{fit:'contain',background:'#100b07'}).png().toFile(path.join(p,'ic_launcher.png'));await sharp(src).resize(n,n,{fit:'contain',background:'#100b07'}).png().toFile(path.join(p,'ic_launcher_round.png'));}})().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - name: Compilar APK Android
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pica-repartos-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
