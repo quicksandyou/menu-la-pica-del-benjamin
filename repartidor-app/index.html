@@ -6,7 +6,7 @@
 <header><h1>La Picá del Benjamín</h1><div class="muted">Cuaderno digital · Control de carreras y cobros</div><div id="connection" class="status">Verificando conexión…</div></header>
 <nav class="nav"><button class="active" data-screen="cuaderno">📒 Cuaderno digital</button><button data-screen="direcciones">📍 Agregar direcciones</button><button data-screen="resumen">📊 Resumen de hoy</button><button data-screen="historial">🗓️ Historial / calendario</button><button data-screen="informes">⬇ Descargar informes</button></nav><section class="card screen" id="cuaderno"><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" placeholder="Ej.: Freire 450" autocomplete="street-address">
-<label for="number">Número de pedido / dirección</label><input id="number" placeholder="Ej.: 01">
+<label for="number">Número de pedido / dirección</label><input id="number" placeholder="Se asigna automáticamente" readonly>
 <label for="fee">Valor de la carrera (CLP)</label><input id="fee" type="number" min="0" step="500" value="2000" inputmode="numeric">
 <label>Forma de pago</label><div class="pay-options"><label class="pay-option"><input type="radio" name="paymentMethod" value="Efectivo" checked> 💵 Efectivo</label><label class="pay-option"><input type="radio" name="paymentMethod" value="Pagado"> ✅ Pagado</label></div>
 <div id="cashFields" hidden><label for="cashReceived">Efectivo entregado por el cliente (CLP)</label><input id="cashReceived" type="number" min="0" step="50" inputmode="numeric" placeholder="Ej.: 5000"><div id="changePreview" class="status">Ingresa el efectivo recibido para calcular el vuelto.</div></div>
@@ -62,7 +62,7 @@ async function renderReport(){
  const paid=list.filter(x=>x.paymentMethod==='Pagado').reduce((n,x)=>n+Number(x.fee),0);
  const total=list.reduce((n,x)=>n+Number(x.fee),0);
  $('reportCount').textContent=list.length;$('reportCash').textContent=money(cash);$('reportPaid').textContent=money(paid);$('reportTotal').textContent=money(total);
- $('reportTable').innerHTML=list.length?'<table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor carrera</th><th>Forma de pago</th><th>Efectivo recibido</th><th>Vuelto</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'</td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras en este período.</div>';
+ $('reportTable').innerHTML=list.length?'<table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor carrera</th><th>Forma de pago</th><th>Efectivo recibido</th><th>Vuelto</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'</td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td><td>'+(x.cashReceived!=null?money(x.cashReceived):'—')+'</td><td>'+(x.change!=null?money(x.change):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras en este período.</div>';
 }
 $('reportFrom').value=today();$('reportTo').value=today();$('reportFrom').onchange=renderReport;$('reportTo').onchange=renderReport;
 $('downloadCsv').onclick=async()=>{
