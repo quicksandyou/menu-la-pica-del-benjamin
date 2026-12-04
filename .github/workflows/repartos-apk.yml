@@ -59,12 +59,12 @@ jobs:
             }
             const anydpi = 'android/app/src/main/res/mipmap-anydpi-v26';
             fs.mkdirSync(anydpi, { recursive:true });
-            const xml = '<?xml version="1.0" encoding="utf-8"?>\\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n    <background android:drawable="@color/pica_icon_background"/>\\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\\n</adaptive-icon>\\n';
+            const xml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/pica_icon_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n';
             fs.writeFileSync(path.join(anydpi, 'ic_launcher.xml'), xml);
             fs.writeFileSync(path.join(anydpi, 'ic_launcher_round.xml'), xml);
             const values = 'android/app/src/main/res/values';
             fs.mkdirSync(values, { recursive:true });
-            fs.writeFileSync(path.join(values, 'pica_icon_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\\n<resources><color name="pica_icon_background">#0c0806</color></resources>\\n');
+            fs.writeFileSync(path.join(values, 'pica_icon_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="pica_icon_background">#0c0806</color></resources>\n');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
       - name: Compilar APK Android
