@@ -48,5 +48,28 @@ $('addAddress').onclick=async()=>{const address=$('mapAddress').value.trim();if(
 $('sortDistances').onclick=async()=>{try{if(!navigator.onLine)throw new Error('Necesitas internet para calcular distancias.');$('mapMessage').textContent='Obteniendo ubicación…';const origin=await getPosition(),list=await allAddresses();if(!list.length)throw new Error('Agrega al menos una dirección.');for(const a of list){if(!a.coords){try{const g=await geocode(a.address);a.coords={lat:g.lat,lon:g.lon};a.displayName=g.displayName;await saveAddress({...a,id:undefined});await deleteAddress(a.id);await new Promise(r=>setTimeout(r,1100))}catch(e){}}}const current=await allAddresses(),valid=current.filter(a=>a.coords).map(a=>({...a,distance:km(origin,a.coords)})).sort((a,b)=>a.distance-b.distance);if(!valid.length)throw new Error('No pudimos ubicar las direcciones. Incluye calle, comuna y región.');$('closest').textContent=valid[0].address;$('farthest').textContent=valid[valid.length-1].address;$('mapMessage').textContent='Distancias aproximadas en línea recta desde tu ubicación actual; la ruta real puede ser más larga.';await renderAddresses(valid)}catch(e){$('mapMessage').textContent=e.message}};
 async function renderAddresses(sorted=null){const list=sorted||await allAddresses(),el=$('addressList');if(!list.length){el.textContent='Todavía no hay direcciones agregadas.';$('closest').textContent='—';$('farthest').textContent='—';return}el.innerHTML=list.map(a=>'<div class="map-item"><strong>'+escapeHTML(a.address)+'</strong><div class="map-meta">'+(a.distance!=null?'A '+a.distance.toFixed(1)+' km aprox.':a.coords?'Ubicación encontrada':'Pendiente de ubicar')+'</div><div class="actions"><button data-open-map="'+a.id+'">Abrir en Google Maps</button><button class="danger" data-address-delete="'+a.id+'">Eliminar</button></div></div>').join('');el.querySelectorAll('[data-open-map]').forEach(b=>b.onclick=()=>{const a=list.find(x=>x.id===Number(b.dataset.openMap));if(a)window.open(mapsLink(a.address),'_blank')});el.querySelectorAll('[data-address-delete]').forEach(b=>b.onclick=async()=>{if(confirm('¿Eliminar esta dirección?')){await deleteAddress(Number(b.dataset.addressDelete));await renderAddresses()}})}
 
+
+async function renderReport(){
+ if(!db)return;
+ const rows=await all(),from=$('reportFrom').value||today(),to=$('reportTo').value||today();
+ const list=rows.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.number)-Number(b.number));
+ const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.fee),0);
+ const paid=list.filter(x=>x.paymentMethod==='Pagado').reduce((n,x)=>n+Number(x.fee),0);
+ const total=list.reduce((n,x)=>n+Number(x.fee),0);
+ $('reportCount').textContent=list.length;$('reportCash').textContent=money(cash);$('reportPaid').textContent=money(paid);$('reportTotal').textContent=money(total);
+ $('reportTable').innerHTML=list.length?'<table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor</th><th>Forma de pago</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'</td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras en este período.</div>';
+}
+$('reportFrom').value=today();$('reportTo').value=today();$('reportFrom').onchange=renderReport;$('reportTo').onchange=renderReport;
+$('downloadCsv').onclick=async()=>{
+ const rows=await all(),from=$('reportFrom').value||today(),to=$('reportTo').value||today();
+ const list=rows.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.number)-Number(b.number));
+ if(!list.length){$('reportTable').textContent='No hay carreras para exportar.';return}
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[['Fecha','Numero de pedido','Direccion','Valor carrera CLP','Forma de pago'].map(quote).join(';'),...list.map(x=>[x.date,x.number,x.address,x.fee,x.paymentMethod||'Efectivo'].map(quote).join(';'))];
+ const total=list.reduce((n,x)=>n+Number(x.fee),0),cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.fee),0),paid=list.filter(x=>x.paymentMethod==='Pagado').reduce((n,x)=>n+Number(x.fee),0);
+ lines.push('','','Resumen del período','','',['Total de carreras',list.length].map(quote).join(';'),['Total efectivo CLP',cash].map(quote).join(';'),['Total pagado CLP',paid].map(quote).join(';'),['Total general CLP',total].map(quote).join(';'));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='informe-carreras-'+from+'-a-'+to+'.csv';a.click();URL.revokeObjectURL(url);
+};
+
 connection();(async()=>{try{db=await openDB();connection();await render();await renderAddresses()}catch(e){$('connection').textContent=navigator.onLine?'🟢 Con internet · Error al abrir almacenamiento local':'🟠 Sin internet · Error al abrir almacenamiento local';$('message').textContent='No se pudo iniciar el almacenamiento local: '+e.message}})();
 </script></body></html>
