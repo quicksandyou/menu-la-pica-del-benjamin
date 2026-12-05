@@ -97,4 +97,5 @@ $('downloadCsv').onclick=async()=>{
 };
 
 document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>{el.addEventListener("change",updateCashFields);el.addEventListener("click",updateCashFields)});$("fee").addEventListener("input",updateChangePreview);$("cashReceived").addEventListener("input",updateChangePreview);connection();(async()=>{try{db=await openDB();connection();await renumberAllDates();updateCashFields();await render();await renderAddresses()}catch(e){$('connection').textContent=navigator.onLine?'🟢 Con internet · Error al abrir almacenamiento local':'🟠 Sin internet · Error al abrir almacenamiento local';$('message').textContent='No se pudo iniciar el almacenamiento local: '+e.message}})();
-</script></body></html>
+</script><!-- Build: acceso directo a informes y Google Maps -->
+</body></html>
