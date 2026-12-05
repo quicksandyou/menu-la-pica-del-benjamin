@@ -72,7 +72,7 @@ $('downloadCsv').onclick=async()=>{
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const lines=[['Fecha','Numero de pedido','Direccion','Valor carrera CLP','Forma de pago','Efectivo recibido CLP'].map(quote).join(';'),...list.map(x=>[x.date,x.number,x.address,x.fee,x.paymentMethod||'Efectivo',x.cashReceived??''].map(quote).join(';'))];
  const total=list.reduce((n,x)=>n+Number(x.fee),0),cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0),paid=list.filter(x=>x.paymentMethod==='Pagado').reduce((n,x)=>n+Number(x.fee),0);
- lines.push('','','Resumen del período','','',['Total de carreras',list.length].map(quote).join(';'),['Efectivo recibido CLP',cash].map(quote).join(';'),['Total pagado CLP',paid].map(quote).join(';'),['Total general CLP',total].map(quote).join(';'));
+ lines.push('','','Resumen del período','','',['Total de carreras',list.length].map(quote).join(';'),['Efectivo recibido CLP',cash].map(quote).join(';'),['Total pagado CLP',paid].map(quote).join(';'),['Ganancia acumulada por carreras CLP',total].map(quote).join(';'));
  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='informe-carreras-'+from+'-a-'+to+'.csv';a.click();URL.revokeObjectURL(url);
 };
 
