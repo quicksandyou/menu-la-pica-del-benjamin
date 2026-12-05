@@ -34,6 +34,60 @@ jobs:
           EOF
           npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp
           npx cap add android
+          mkdir -p android/app/src/main/java/cl/benjamin/repartos
+          cat > android/app/src/main/java/cl/benjamin/repartos/MainActivity.java <<'JAVA'
+          package cl.benjamin.repartos;
+
+          import android.content.ContentValues;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.OutputStream;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(android.os.Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getBridge().getWebView().addJavascriptInterface(new DownloadBridge(), "AndroidDownload");
+              }
+
+              public class DownloadBridge {
+                  @JavascriptInterface
+                  public String saveFile(String base64, String fileName, String mimeType) {
+                      Uri uri = null;
+                      try {
+                          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                              return "ERROR:Se requiere Android 10 o superior para guardar directamente en Descargas.";
+                          }
+                          byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                          values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                          values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Pica Repartos");
+                          values.put(MediaStore.Downloads.IS_PENDING, 1);
+                          uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                          if (uri == null) return "ERROR:Android no pudo crear el archivo.";
+                          try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                              if (output == null) throw new IllegalStateException("No se pudo abrir el archivo.");
+                              output.write(bytes);
+                              output.flush();
+                          }
+                          ContentValues ready = new ContentValues();
+                          ready.put(MediaStore.Downloads.IS_PENDING, 0);
+                          getContentResolver().update(uri, ready, null, null);
+                          return "OK:" + uri.toString();
+                      } catch (Exception error) {
+                          if (uri != null) getContentResolver().delete(uri, null, null);
+                          return "ERROR:" + error.getMessage();
+                      }
+                  }
+              }
+          }
+          JAVA
           npx cap sync android
       - name: Aplicar fotografía como icono de la APK
         run: |
