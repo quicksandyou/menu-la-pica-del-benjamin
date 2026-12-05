@@ -32,7 +32,8 @@ jobs:
             "android": { "allowMixedContent": false }
           }
           EOF
-          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp exceljs
+          cp node_modules/exceljs/dist/exceljs.min.js www/exceljs.min.js
           npx cap add android
           mkdir -p android/app/src/main/java/cl/benjamin/repartos
           cat > android/app/src/main/java/cl/benjamin/repartos/MainActivity.java <<'JAVA'
@@ -92,7 +93,7 @@ jobs:
                       try {
                           Uri uri = Uri.parse(uriText);
                           Intent intent = new Intent(Intent.ACTION_VIEW);
-                          intent.setDataAndType(uri, "text/csv");
+                          String mime = getContentResolver().getType(uri);\n                          intent.setDataAndType(uri, mime != null ? mime : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
                           intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                           startActivity(Intent.createChooser(intent, "Abrir informe de carreras"));
                           return "OK";
