@@ -2,8 +2,68 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100b07"><title>Control de carreras · La Picá del Benjamín</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#100b07;color:#fff;font:16px system-ui;padding:14px}.wrap{max-width:680px;margin:auto}header{padding:16px;border:1px solid #8a5b28;border-radius:18px;background:linear-gradient(130deg,#34200e,#17100a);margin-bottom:14px}h1{font-size:23px;color:#ffd36a;margin:0 0 5px}.muted{color:#c9b99f;font-size:13px}.status{padding:10px;border-radius:10px;background:#292016;margin-top:12px;font-size:13px}.card{background:#21180f;border:1px solid #68451f;border-radius:16px;padding:16px;margin:12px 0}label{display:block;font-weight:750;margin:12px 0 6px}input{width:100%;min-height:48px;padding:12px;border-radius:10px;border:1px solid #765b3d;background:#100b07;color:#fff;font:inherit}button{border:0;border-radius:11px;padding:13px 15px;font-weight:800;font-size:15px;background:#f4b33d;color:#211306;min-height:48px;cursor:pointer}.secondary{background:#493722;color:#fff;border:1px solid #765b3d}.danger{background:#69302b;color:#fff}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#302316;border-radius:12px;padding:12px}.metric strong{display:block;font-size:21px;color:#ffd36a}.metric span{font-size:12px;color:#c9b99f}.pay{display:flex;gap:8px;align-items:center}.pay input{width:auto;min-height:auto}.photo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.photo input{display:none}.photo label{margin:0;text-align:center;padding:13px;background:#493722;border-radius:11px;border:1px solid #765b3d}.preview{max-width:100%;max-height:220px;display:block;margin:10px auto;border-radius:10px}.order{border-top:1px solid #60462b;padding:13px 0}.order:first-child{border:0}.order h3{margin:0 0 6px;color:#ffd36a}.tag{font-size:12px;color:#f4d39d}.small{font-size:12px;color:#c9b99f}.pay-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}.pay-option{display:flex;align-items:center;gap:8px;padding:11px;background:#302316;border:1px solid #765b3d;border-radius:11px;margin:0}.pay-option input{width:19px;min-height:19px;accent-color:#f4b33d}.map-item{background:#302316;border-radius:11px;padding:12px;margin:9px 0}.map-item strong{display:block}.map-meta{font-size:12px;color:#c9b99f;margin:5px 0}.map-item button{min-height:42px;padding:9px 11px;font-size:13px}.shift-panel{border:1px solid #d49a35;background:#302316;border-radius:13px;padding:13px;margin:12px 0}.shift-status{font-weight:800;color:#ffd36a;margin:5px 0}.shift-meta{font-size:13px;color:#d5c3a7}.shift-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.shift-actions button{width:100%}.shift-history{margin:12px 0;padding:12px;border:1px solid #765b3d;border-radius:12px;background:#302316}@media(max-width:420px){body{padding:9px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}}
-.screen[hidden]{display:none!important}.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:12px 0}.nav button{min-height:60px;background:#493722;color:#fff;border:1px solid #765b3d}.nav button.active{background:#f4b33d;color:#211306}.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border:1px solid #765b3d;text-align:left;white-space:nowrap}th{color:#ffd36a}</style></head><body><main class="wrap">
-<header><h1>La Picá del Benjamín</h1><div class="muted">Cuaderno digital · Control de carreras y cobros</div><div id="connection" class="status">Verificando conexión…</div></header>
+.screen[hidden]{display:none!important}.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:12px 0}.nav button{min-height:60px;background:#493722;color:#fff;border:1px solid #765b3d}.nav button.active{background:#f4b33d;color:#211306}.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border:1px solid #765b3d;text-align:left;white-space:nowrap}th{color:#ffd36a}
+/* Rediseño premium negro, naranja y dorado */
+:root{color-scheme:dark;--bg:#08090c;--panel:#14161b;--panel2:#1c1e24;--line:#34343a;--gold:#ffb000;--orange:#ff6b00;--cream:#fff2d2;--muted:#aaa8a3;--green:#19c653}
+body{background:radial-gradient(ellipse at 50% -12%,#3b210d 0%,#111116 42%,#08090c 78%);color:#f8f7f4;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:14px}
+.wrap{max-width:720px;margin:auto}
+header{position:relative;overflow:hidden;padding:22px 19px 18px;border:1px solid #68400f;border-radius:22px;background:linear-gradient(135deg,rgba(48,29,12,.98),rgba(17,18,23,.98) 62%,rgba(42,24,10,.98));box-shadow:0 12px 35px #0008;margin-bottom:14px}
+header:after{content:"";position:absolute;width:190px;height:190px;right:-65px;top:-100px;border-radius:50%;background:radial-gradient(circle,#ff9b1c55,transparent 68%);pointer-events:none}
+header h1{font-size:clamp(25px,6vw,32px);line-height:1.05;letter-spacing:-1px;color:#fff;margin:0 0 7px;font-weight:950}
+header .muted{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#f7bd54;font-weight:800}
+header:before{content:"REPARTIDOR";display:inline-block;margin:0 0 10px;padding:4px 11px;border-radius:20px;background:linear-gradient(90deg,#ffb000,#ff6b00);color:#211100;font-size:10px;font-weight:950;letter-spacing:1.2px}
+.status{padding:11px 13px;border-radius:12px;background:#202127;border:1px solid #383940;margin-top:12px;font-size:13px;color:#f2eee7}
+.card{background:linear-gradient(145deg,#191b21,#111217);border:1px solid #37383f;border-radius:19px;padding:17px;margin:13px 0;box-shadow:0 8px 24px #0005}
+h2{font-size:19px;letter-spacing:-.35px;margin:2px 0 14px;color:#fff}
+label{display:block;font-weight:750;margin:13px 0 7px;color:#f1eee8}
+input,select{width:100%;min-height:49px;padding:12px 14px;border-radius:12px;border:1px solid #4a4540;background:#090a0e;color:#fff;font:inherit;outline:none}
+input:focus,select:focus{border-color:#ffad18;box-shadow:0 0 0 3px #ffad1822}
+button{border:0;border-radius:13px;padding:13px 16px;font-weight:850;font-size:14px;background:linear-gradient(110deg,#ffc21a,#ff7900);color:#211100;min-height:49px;cursor:pointer;box-shadow:0 4px 14px #ff970022;transition:transform .12s,filter .12s}
+button:active{transform:scale(.98);filter:brightness(.95)}
+button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.secondary{background:#26282f;color:#f4f0e9;border:1px solid #484951;box-shadow:none}
+.danger{background:linear-gradient(110deg,#d92e2e,#a91520);color:#fff;box-shadow:none}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.actions button{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:linear-gradient(145deg,#252329,#17181e);border:1px solid #38383e;border-radius:15px;padding:14px}
+.metric strong{display:block;font-size:clamp(19px,5vw,24px);color:#ffbd2e;font-weight:950;letter-spacing:-.5px;overflow-wrap:anywhere}
+.metric span{font-size:11px;color:#c3c0ba;line-height:1.35}
+.pay-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pay-option{display:flex;align-items:center;gap:8px;padding:12px;background:#202127;border:1px solid #45454c;border-radius:12px;margin:0}
+.pay-option:has(input:checked){border-color:#ffb000;background:#3a2a13}
+.pay-option input{width:19px;min-height:19px;accent-color:#ffb000}
+#cashFields{background:#201a11!important;border:1px solid #b47a1a!important;border-radius:15px!important}
+#cashFields .status{background:#2b2419;border-color:#554222}
+.photo{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.photo input{display:none}
+.photo label{margin:0;text-align:center;padding:14px 9px;background:#25262d;border-radius:12px;border:1px solid #494950}
+.preview{max-width:100%;max-height:220px;display:block;margin:10px auto;border-radius:12px}
+.order{border-top:1px solid #3b3b42;padding:14px 0}
+.order:first-child{border:0}
+.order h3{margin:0 0 7px;color:#ffc13a;font-size:16px}
+.tag,.small{font-size:12px;color:#bbb7ae}
+.map-item,.shift-history{background:#202127;border:1px solid #3c3d44;border-radius:14px;padding:13px;margin:10px 0}
+.map-item strong{display:block}
+.map-meta{font-size:12px;color:#aaa;margin:5px 0}
+.map-item button{min-height:42px;padding:9px 11px;font-size:13px}
+.shift-panel{border:1px solid #9b6718;background:linear-gradient(130deg,#39250f,#1b1b20 70%);border-radius:17px;padding:15px;margin:0 0 17px;box-shadow:inset 0 1px #ffffff0b}
+.shift-status{font-weight:900;color:#ffc13a;margin:5px 0}
+.shift-meta{font-size:12px;color:#d0c7b8;line-height:1.5}
+.shift-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.shift-actions button{width:100%}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 15px}
+.nav button{min-height:63px;padding:10px 6px;background:#1b1c22;color:#e8e5df;border:1px solid #383940;border-radius:14px;font-size:12px;line-height:1.3;box-shadow:none}
+.nav button.active{background:linear-gradient(130deg,#ffc21a,#ff7900);color:#211100;border-color:#ffbd2e;box-shadow:0 5px 18px #ff990033}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.table-wrap{overflow:auto;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#17181d}
+th,td{padding:9px;border:1px solid #3d3d44;text-align:left;white-space:nowrap}
+th{color:#ffc13a;background:#24252b}
+#downloadCsv{background:linear-gradient(110deg,#18c85a,#078b3b);color:#fff}
+@media(max-width:420px){body{padding:9px}.card{padding:14px}.grid{grid-template-columns:1fr 1fr}.nav{gap:6px}.nav button{font-size:11px;min-height:58px}.shift-actions{gap:7px}}
+</style></head><body><main class="wrap">
+<header><h1>La Picá del Benjamín</h1><div class="muted">Control de repartos · Cuaderno digital</div><div id="connection" class="status">Verificando conexión…</div></header>
 <nav class="nav"><button class="active" data-screen="cuaderno">📒 Cuaderno digital</button><button data-screen="direcciones">📍 Agregar direcciones</button><button data-screen="resumen">📊 Resumen de hoy</button><button data-screen="historial">🗓️ Historial / calendario</button><button data-screen="informes">⬇ Descargar informes</button></nav><section class="card screen" id="cuaderno"><div class="shift-panel"><h2 style="margin:0 0 6px">🕒 Jornada de trabajo</h2><div id="shiftStatus" class="shift-status">No hay una jornada iniciada</div><div id="shiftMeta" class="shift-meta">Inicia tu turno para comenzar desde el pedido #1. Puedes trabajar después de medianoche sin mezclar jornadas.</div><div class="shift-actions"><button id="startShift" type="button">▶ Iniciar jornada</button><button id="closeShift" type="button" class="danger" disabled>Cerrar jornada</button></div></div><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" placeholder="Ej.: Freire 450" autocomplete="street-address">
 
