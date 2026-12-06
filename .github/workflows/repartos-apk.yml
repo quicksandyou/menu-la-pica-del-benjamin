@@ -24,6 +24,8 @@ jobs:
         run: |
           mkdir -p www
           cp repartidor-app/index.html www/index.html
+          mkdir -p www/assets
+          cp -R repartidor-app/assets/. www/assets/
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "cl.benjamin.repartos",
@@ -32,8 +34,9 @@ jobs:
             "android": { "allowMixedContent": false }
           }
           EOF
-          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp exceljs
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp exceljs jspdf
           cp node_modules/exceljs/dist/exceljs.min.js www/exceljs.min.js
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/jspdf.umd.min.js
           npx cap add android
           mkdir -p android/app/src/main/java/cl/benjamin/repartos
           cat > android/app/src/main/java/cl/benjamin/repartos/MainActivity.java <<'JAVA'
@@ -41,6 +44,7 @@ jobs:
 
           import android.content.ContentValues;
           import android.content.Intent;
+          import android.content.ClipData;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Environment;
@@ -84,6 +88,24 @@ jobs:
                           return "OK:" + uri.toString();
                       } catch (Exception error) {
                           if (uri != null) getContentResolver().delete(uri, null, null);
+                          return "ERROR:" + error.getMessage();
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public String shareFile(String uriText, String fileName) {
+                      try {
+                          Uri uri = Uri.parse(uriText);
+                          Intent intent = new Intent(Intent.ACTION_SEND);
+                          intent.setType("application/pdf");
+                          intent.putExtra(Intent.EXTRA_STREAM, uri);
+                          intent.putExtra(Intent.EXTRA_SUBJECT, "Informe de jornada - La Picá del Benjamín");
+                          intent.putExtra(Intent.EXTRA_TEXT, "Adjunto informe de carreras para revisión y cuadratura.");
+                          intent.setClipData(ClipData.newUri(getContentResolver(), fileName, uri));
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                          runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Compartir informe PDF")));
+                          return "OK";
+                      } catch (Exception error) {
                           return "ERROR:" + error.getMessage();
                       }
                   }
