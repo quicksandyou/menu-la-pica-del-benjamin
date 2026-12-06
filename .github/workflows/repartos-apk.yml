@@ -24,6 +24,8 @@ jobs:
         run: |
           mkdir -p www
           cp repartidor-app/index.html www/index.html
+          mkdir -p www/assets
+          cp -R repartidor-app/assets/. www/assets/
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "cl.benjamin.repartos",
