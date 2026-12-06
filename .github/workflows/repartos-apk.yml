@@ -103,7 +103,7 @@ jobs:
                           intent.putExtra(Intent.EXTRA_TEXT, "Adjunto informe de carreras para revisión y cuadratura.");
                           intent.setClipData(ClipData.newUri(getContentResolver(), fileName, uri));
                           intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                          startActivity(Intent.createChooser(intent, "Compartir informe PDF"));
+                          runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Compartir informe PDF")));
                           return "OK";
                       } catch (Exception error) {
                           return "ERROR:" + error.getMessage();
