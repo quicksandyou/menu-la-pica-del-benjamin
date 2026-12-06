@@ -58,7 +58,26 @@ th,td{padding:9px;border:1px solid #3d3d44;text-align:left;white-space:nowrap}
 th{color:#ffc13a;background:#24252b}
 #downloadCsv{background:linear-gradient(110deg,#18c85a,#078b3b);color:#fff}
 @media(max-width:420px){body{padding:9px}.card{padding:14px}.grid{grid-template-columns:1fr 1fr}.nav{gap:6px}.nav button{font-size:11px;min-height:58px}.shift-actions{gap:7px}}
-</style></head><body><main class="wrap">
+
+/* Pantalla de bienvenida con la fotografía del repartidor */
+#welcomeScreen[hidden],#appMain[hidden]{display:none!important}
+.welcome-screen{min-height:100svh;display:grid;place-items:center;padding:14px 4px;background:radial-gradient(ellipse at 50% 0%,#3b210d 0%,#111116 48%,#08090c 85%)}
+.welcome-card{width:min(100%,560px);padding:16px;border:1px solid #78501d;border-radius:25px;background:linear-gradient(145deg,#20170f,#111217 72%);box-shadow:0 18px 48px #0009;text-align:center}
+.welcome-photo{display:block;width:100%;max-height:68svh;object-fit:contain;object-position:center;border-radius:18px;background:#08090c;border:1px solid #4b351d}
+.welcome-title{margin:18px 0 4px;color:#fff;font-size:clamp(25px,6vw,34px);font-weight:950;letter-spacing:-1px}
+.welcome-subtitle{margin:0 0 18px;color:#f7bd54;font-size:12px;font-weight:850;letter-spacing:1.8px;text-transform:uppercase}
+.welcome-enter{width:100%;min-height:58px;border-radius:17px;font-size:18px;background:linear-gradient(110deg,#ffc21a,#ff7900);color:#211100;box-shadow:0 8px 24px #ff970033}
+@media(max-width:420px){.welcome-card{padding:12px}.welcome-photo{max-height:65svh}.welcome-title{margin-top:14px}}
+</style></head><body>
+<section id="welcomeScreen" class="welcome-screen" aria-label="Bienvenida a Picá Repartos">
+ <div class="welcome-card">
+  <img class="welcome-photo" src="assets/portada-repartidor.jpg" alt="Fotografía del repartidor de La Picá del Benjamín">
+  <h1 class="welcome-title">La Picá del Benjamín</h1>
+  <p class="welcome-subtitle">Repartidor · Control de repartos</p>
+  <button id="enterApp" class="welcome-enter" type="button">▶ Entrar a la aplicación</button>
+ </div>
+</section>
+<main id="appMain" class="wrap" hidden>
 <header class="app-header"><img class="cover-photo" src="assets/portada-repartidor.jpg" alt="Portada de La Picá del Benjamín, aplicación de repartos"><h1>La Picá del Benjamín</h1><div class="muted">Control de repartos · Cuaderno digital</div><div id="connection" class="status">Verificando conexión…</div></header>
 <nav class="nav"><button class="active" data-screen="cuaderno">📒 Cuaderno digital</button><button data-screen="direcciones">📍 Agregar direcciones</button><button data-screen="resumen">📊 Resumen de hoy</button><button data-screen="historial">🗓️ Historial / calendario</button><button data-screen="jornadas">📂 Jornadas guardadas</button><button data-screen="informes">⬇ Descargar informes</button></nav><section class="card screen" id="cuaderno"><div class="shift-panel"><h2 style="margin:0 0 6px">🕒 Jornada de trabajo</h2><div id="shiftStatus" class="shift-status">No hay una jornada iniciada</div><div id="shiftMeta" class="shift-meta">Inicia tu turno para comenzar desde el pedido #1. Puedes trabajar después de medianoche sin mezclar jornadas.</div><div class="shift-actions"><button id="startShift" type="button">▶ Iniciar jornada</button><button id="closeShift" type="button" class="danger" disabled>Cerrar jornada</button></div></div><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" placeholder="Ej.: Freire 450" autocomplete="street-address">
@@ -284,6 +303,7 @@ $('downloadCsv').onclick=async()=>{
  finally{btn.disabled=false;btn.textContent='Descargar planilla Excel profesional'}
 };
 
+document.getElementById('enterApp').addEventListener('click',()=>{document.getElementById('welcomeScreen').hidden=true;document.getElementById('appMain').hidden=false;window.scrollTo(0,0);});
 document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>{el.addEventListener("change",updateCashFields);el.addEventListener("click",updateCashFields)});$("fee").addEventListener("input",updateChangePreview);$("cashReceived").addEventListener("input",updateChangePreview);connection();(async()=>{try{db=await openDB();connection();await loadActiveShift();updateCashFields();await render();await renderAddresses()}catch(e){$('connection').textContent=navigator.onLine?'🟢 Con internet · Error al abrir almacenamiento local':'🟠 Sin internet · Error al abrir almacenamiento local';$('message').textContent='No se pudo iniciar el almacenamiento local: '+e.message}})();
 </script><!-- Build: acceso directo a informes y Google Maps -->
 </body></html>
