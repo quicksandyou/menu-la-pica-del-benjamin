@@ -11,7 +11,7 @@ header{position:relative;overflow:hidden;padding:22px 19px 18px;border:1px solid
 header:after{content:"";position:absolute;width:190px;height:190px;right:-65px;top:-100px;border-radius:50%;background:radial-gradient(circle,#ff9b1c55,transparent 68%);pointer-events:none}
 header h1{font-size:clamp(25px,6vw,32px);line-height:1.05;letter-spacing:-1px;color:#fff;margin:0 0 7px;font-weight:950}
 header .muted{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#f7bd54;font-weight:800}
-header:before{content:"REPARTIDOR";display:inline-block;margin:0 0 10px;padding:4px 11px;border-radius:20px;background:linear-gradient(90deg,#ffb000,#ff6b00);color:#211100;font-size:10px;font-weight:950;letter-spacing:1.2px}
+.app-header{padding:14px;}.cover-photo{display:block;width:100%;max-height:310px;object-fit:contain;object-position:center;border-radius:15px;background:#08090c;border:1px solid #4b351d;margin:0 auto 15px}.app-header h1{text-align:center}.app-header>.muted{text-align:center}@media(max-width:420px){.cover-photo{max-height:285px}}\nheader:before{content:"REPARTIDOR";display:inline-block;margin:0 0 10px;padding:4px 11px;border-radius:20px;background:linear-gradient(90deg,#ffb000,#ff6b00);color:#211100;font-size:10px;font-weight:950;letter-spacing:1.2px}
 .status{padding:11px 13px;border-radius:12px;background:#202127;border:1px solid #383940;margin-top:12px;font-size:13px;color:#f2eee7}
 .card{background:linear-gradient(145deg,#191b21,#111217);border:1px solid #37383f;border-radius:19px;padding:17px;margin:13px 0;box-shadow:0 8px 24px #0005}
 h2{font-size:19px;letter-spacing:-.35px;margin:2px 0 14px;color:#fff}
@@ -63,7 +63,7 @@ th{color:#ffc13a;background:#24252b}
 #downloadCsv{background:linear-gradient(110deg,#18c85a,#078b3b);color:#fff}
 @media(max-width:420px){body{padding:9px}.card{padding:14px}.grid{grid-template-columns:1fr 1fr}.nav{gap:6px}.nav button{font-size:11px;min-height:58px}.shift-actions{gap:7px}}
 </style></head><body><main class="wrap">
-<header><h1>La Picá del Benjamín</h1><div class="muted">Control de repartos · Cuaderno digital</div><div id="connection" class="status">Verificando conexión…</div></header>
+<header class="app-header"><img class="cover-photo" src="assets/portada-repartidor.jpg" alt="Portada de La Picá del Benjamín, aplicación de repartos"><h1>La Picá del Benjamín</h1><div class="muted">Control de repartos · Cuaderno digital</div><div id="connection" class="status">Verificando conexión…</div></header>
 <nav class="nav"><button class="active" data-screen="cuaderno">📒 Cuaderno digital</button><button data-screen="direcciones">📍 Agregar direcciones</button><button data-screen="resumen">📊 Resumen de hoy</button><button data-screen="historial">🗓️ Historial / calendario</button><button data-screen="informes">⬇ Descargar informes</button></nav><section class="card screen" id="cuaderno"><div class="shift-panel"><h2 style="margin:0 0 6px">🕒 Jornada de trabajo</h2><div id="shiftStatus" class="shift-status">No hay una jornada iniciada</div><div id="shiftMeta" class="shift-meta">Inicia tu turno para comenzar desde el pedido #1. Puedes trabajar después de medianoche sin mezclar jornadas.</div><div class="shift-actions"><button id="startShift" type="button">▶ Iniciar jornada</button><button id="closeShift" type="button" class="danger" disabled>Cerrar jornada</button></div></div><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" placeholder="Ej.: Freire 450" autocomplete="street-address">
 
