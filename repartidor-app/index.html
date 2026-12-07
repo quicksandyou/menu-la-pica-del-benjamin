@@ -261,7 +261,43 @@ async function saveAndMaybeSharePdf(share){
  }catch(e){status.textContent='No se pudo generar o compartir el PDF: '+(e?.message||String(e))}finally{btn.disabled=false;btn.textContent=old}
 }
 $('sharePdf').onclick=()=>saveAndMaybeSharePdf(true);$('savePdf').onclick=()=>saveAndMaybeSharePdf(false);
-$('shareSummary').onclick=async()=>{try{const rows=await all(),from=$('reportFrom').value||today(),to=$('reportTo').value||today(),list=rows.filter(x=>x.date>=from&&x.date<=to),cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0),total=list.reduce((n,x)=>n+Number(x.fee||0),0),balance=cash-total,period=from.split('-').reverse().join('/')+' al '+to.split('-').reverse().join('/'),message='LA PICÁ DEL BENJAMÍN · CUADRATURA\\nPeríodo: '+period+'\\nTotal carreras: '+list.length+'\\nEfectivo recibido: '+money(cash)+'\\nGanancia por carreras: '+money(total)+'\\nSaldo a entregar al local: '+money(balance)+(balance<0?' (a favor del repartidor)':' (a favor del local)');if(navigator.share){await navigator.share({title:'Cuadratura de carreras',text:message})}else{location.href='https://wa.me/?text='+encodeURIComponent(message)}}catch(e){if(e?.name!=='AbortError')$('downloadStatus').textContent='No se pudo compartir el resumen: '+(e?.message||String(e))}};
+$('shareSummary').onclick=async()=>{
+ try{
+  const rows=await all();
+  const from=$('reportFrom').value||today();
+  const to=$('reportTo').value||today();
+  const list=rows.filter(x=>x.date>=from&&x.date<=to);
+  const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
+  const total=list.reduce((n,x)=>n+Number(x.fee||0),0);
+  const balance=cash-total;
+  const period=from.split('-').reverse().join('/')+' al '+to.split('-').reverse().join('/');
+  const balanceLine=balance>=0
+   ? 'Saldo a entregar al local: '+money(balance)+' (a favor del local)'
+   : 'Saldo a recibir por el repartidor: '+money(Math.abs(balance))+' (a favor del repartidor)';
+  const message=[
+   '🍽️ LA PICÁ DEL BENJAMÍN',
+   'RESUMEN DE CUADRATURA',
+   '📅 Período: '+period,
+   '',
+   '📦 DETALLE DE REPARTOS',
+   '• Total de carreras: '+list.length,
+   '• Efectivo recibido: '+money(cash),
+   '• Ganancia por carreras: '+money(total),
+   '',
+   '💰 CUADRATURA FINAL',
+   balanceLine,
+   '━━━━━━━━━━━━━━━━━━',
+   'La Picá del Benjamín · Control de repartos'
+  ].join('\n');
+  if(navigator.share){
+   await navigator.share({title:'Cuadratura de carreras',text:message});
+  }else{
+   location.href='https://wa.me/?text='+encodeURIComponent(message);
+  }
+ }catch(e){
+  if(e?.name!=='AbortError')$('downloadStatus').textContent='No se pudo compartir el resumen: '+(e?.message||String(e));
+ }
+};
 function openSavedReport(){if(!lastReportUri){$('downloadStatus').textContent='No hay un informe guardado en esta sesión. Descarga uno primero.';return}if(window.AndroidDownload&&typeof window.AndroidDownload.openFile==='function'){const result=window.AndroidDownload.openFile(lastReportUri);if(!String(result).startsWith('OK'))$('downloadStatus').textContent='No se pudo abrir el archivo: '+result}else $('downloadStatus').textContent='Abre Descargas / Picá Repartos y selecciona '+lastReportName}
 $('downloadCsv').onclick=async()=>{
  const btn=$('downloadCsv'),status=$('downloadStatus');
