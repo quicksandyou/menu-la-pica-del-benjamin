@@ -182,3 +182,13 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publicar APK actualizada para descarga
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: repartidor-apk-latest
+          name: Picá Repartos - APK Android
+          body: Versión más reciente de la aplicación independiente Picá Repartos.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
