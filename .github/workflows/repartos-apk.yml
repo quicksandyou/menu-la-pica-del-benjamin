@@ -1,4 +1,5 @@
 name: Construir APK de control de carreras
+# Rebuild Android package after WhatsApp summary formatting updates
 on:
   workflow_dispatch:
   push:
