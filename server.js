@@ -162,7 +162,7 @@ async function initializeDatabase() {
 }
 
 
-const deliveryFees = { "Linares":1990, "Longaví":3500, "Yerbas Buenas":3000, "Colbún":12000, "Villa Alegre":4000, "San Javier":5000, "Palmilla":5000 };
+const deliveryFees = { "Linares":1990, "Longaví":3500, "Yerbas Buenas":3000, "Colbún":12000, "Villa Alegre":4000, "San Javier":5000, "Palmilla":5000, "Huapi Bajo":3000, "San Antonio":4000, "Jerusalén":3000, "Callejón San Martín":3000 };
 
 // Usa el mismo catálogo que alimenta la web y la APK.
 function getMenuProducts() {
