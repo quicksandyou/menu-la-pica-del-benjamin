@@ -97,7 +97,7 @@ th{color:#ffc13a;background:#24252b}
  <div id="editCashFields"><label for="editCashReceived">Efectivo entregado por el cliente (CLP)</label><input id="editCashReceived" type="number" min="0" step="50" inputmode="numeric" placeholder="Ej.: 15000"></div>
  <div class="actions"><button type="button" id="saveOrderEdit">Guardar cambios</button><button type="button" id="cancelOrderEdit" class="secondary">Cancelar</button></div>
  <div id="editOrderMessage" class="status" aria-live="polite">Se conservarán el número y la jornada del pedido.</div>
-</div><div class="actions"><button id="export" class="secondary">Exportar respaldo JSON</button><button id="importBtn" class="secondary">Importar respaldo</button><input id="importFile" type="file" accept="application/json" hidden></div></section><section class="card screen" id="jornadas" hidden><h2>📂 Jornadas guardadas</h2><p class="muted">Abre una jornada anterior y consulta sus pedidos, direcciones, pagos y totales sin salir de la aplicación.</p><div id="savedShifts"></div></section><section class="card screen" id="informes" hidden><h2>Exportar informe de carreras</h2><div class="filters"><div><label for="reportFrom">Desde</label><input id="reportFrom" type="date"></div><div><label for="reportTo">Hasta</label><input id="reportTo" type="date"></div></div><div class="grid"><div class="metric"><strong id="reportCount">0</strong><span>Total carreras</span></div><div class="metric"><strong id="reportCash">$0</strong><span>Efectivo recibido acumulado</span></div><div class="metric"><strong id="reportTotal">$0</strong><span>Ganancia acumulada por carreras</span></div><div class="metric"><strong id="reportBalance">$0</strong><span>Saldo a entregar al local</span></div></div><div id="reportTable" class="table-wrap"></div><div class="actions"><button id="sharePdf" type="button" style="background:linear-gradient(110deg,#16a34a,#087c39);color:#fff">📲 Compartir informe PDF</button><button id="shareSummary" type="button" style="background:linear-gradient(110deg,#16a34a,#087c39);color:#fff">💬 Compartir resumen por WhatsApp</button><button id="savePdf" type="button" class="secondary">📄 Guardar informe PDF</button><button id="downloadCsv" type="button">📊 Descargar planilla Excel profesional</button></div><div id="downloadStatus" class="status" role="status" aria-live="polite" hidden></div></section>
+</div><div class="actions"><button id="export" class="secondary">Exportar respaldo JSON</button><button id="importBtn" class="secondary">Importar respaldo</button><input id="importFile" type="file" accept="application/json" hidden></div></section><section class="card screen" id="jornadas" hidden><h2>📂 Jornadas guardadas</h2><p class="muted">Abre una jornada anterior y consulta sus pedidos, direcciones, pagos y totales sin salir de la aplicación.</p><div id="savedShifts"></div></section><section class="card screen" id="informes" hidden><h2>Exportar informe de carreras</h2><label for="reportShift">Seleccionar jornada</label><select id="reportShift" style="width:100%;min-height:49px;padding:12px 14px;border-radius:12px;border:1px solid #4a4540;background:#090a0e;color:#fff;font:inherit"><option value="">Cargando jornadas…</option></select><div id="reportShiftMeta" class="small" style="margin:8px 0 12px">Cada informe incluye únicamente los pedidos de la jornada seleccionada.</div><div class="grid"><div class="metric"><strong id="reportCount">0</strong><span>Total carreras</span></div><div class="metric"><strong id="reportCash">$0</strong><span>Efectivo recibido acumulado</span></div><div class="metric"><strong id="reportTotal">$0</strong><span>Ganancia acumulada por carreras</span></div><div class="metric"><strong id="reportBalance">$0</strong><span>Saldo a entregar al local</span></div></div><div id="reportTable" class="table-wrap"></div><div class="actions"><button id="sharePdf" type="button" style="background:linear-gradient(110deg,#16a34a,#087c39);color:#fff">📲 Compartir informe PDF</button><button id="shareSummary" type="button" style="background:linear-gradient(110deg,#16a34a,#087c39);color:#fff">💬 Compartir resumen por WhatsApp</button><button id="savePdf" type="button" class="secondary">📄 Guardar informe PDF</button><button id="downloadCsv" type="button">📊 Descargar planilla Excel profesional</button></div><div id="downloadStatus" class="status" role="status" aria-live="polite" hidden></div></section>
 </main>
 <script src="./exceljs.min.js"></script><script src="./jspdf.umd.min.js"></script><script>
 const DB='pica_repartos_offline',STORE='orders';let db,activeShift=null,editingOrderId=null,lastReportUri=localStorage.getItem('picaLastReportUri')||null,lastReportName=localStorage.getItem('picaLastReportName')||'';
@@ -218,23 +218,41 @@ $('sortDistances').onclick=async()=>{try{if(!navigator.onLine)throw new Error('N
 async function renderAddresses(sorted=null){const list=sorted||await allAddresses(),el=$('addressList');if(!list.length){el.textContent='Todavía no hay direcciones agregadas.';$('closest').textContent='—';$('farthest').textContent='—';return}el.innerHTML=list.map(a=>'<div class="map-item"><strong>'+escapeHTML(a.address)+'</strong><div class="map-meta">'+(a.distance!=null?'A '+a.distance.toFixed(1)+' km aprox.':a.coords?'Ubicación encontrada':'Pendiente de ubicar')+'</div><div class="actions"><button data-open-map="'+a.id+'">Abrir en Google Maps</button><button class="danger" data-address-delete="'+a.id+'">Eliminar</button></div></div>').join('');el.querySelectorAll('[data-open-map]').forEach(b=>b.onclick=()=>{const a=list.find(x=>x.id===Number(b.dataset.openMap));if(a)window.open(mapsLink(a.address),'_blank')});el.querySelectorAll('[data-address-delete]').forEach(b=>b.onclick=async()=>{if(confirm('¿Eliminar esta dirección?')){await deleteAddress(Number(b.dataset.addressDelete));await renderAddresses()}})}
 
 
+async function getReportSelection(){
+ const rows=await all(),shifts=(await allShifts()).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
+ const select=$('reportShift'),previous=select.value,hasLegacy=rows.some(x=>!x.shiftId);
+ const options=shifts.map(sh=>({value:sh.id,label:shiftLabel(sh)}));
+ if(hasLegacy)options.push({value:'legacy',label:'Registros antiguos sin jornada'});
+ select.innerHTML=options.length?options.map(o=>'<option value="'+escapeHTML(o.value)+'">'+escapeHTML(o.label)+'</option>').join(''):'<option value="">No hay jornadas guardadas</option>';
+ const selected=options.some(o=>o.value===previous)?previous:(activeShift?.id&&options.some(o=>o.value===activeShift.id)?activeShift.id:(options[0]?.value||''));
+ select.value=selected;select.disabled=!options.length;
+ const shift=shifts.find(x=>x.id===selected)||null;
+ const list=(selected==='legacy'?rows.filter(x=>!x.shiftId):selected?rows.filter(x=>x.shiftId===selected):[]).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||Number(a.number)-Number(b.number));
+ const label=shift?shiftLabel(shift):(selected==='legacy'?'Registros antiguos sin jornada':'Sin jornada seleccionada');
+ return {rows,shifts,selection:selected,shift,list,label};
+}
+function reportFileName(selection,shift,extension){
+ const key=shift?localDate(shift.startedAt)+'-'+String(shift.id).replace(/[^a-z0-9]/gi,'').slice(-5):'registros-antiguos-sin-jornada';
+ return 'informe-'+(shift?'jornada-':'')+key+'.'+extension;
+}
 async function renderReport(){
  if(!db)return;
- const rows=await all(),from=$('reportFrom').value||today(),to=$('reportTo').value||today();
- const list=rows.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.number)-Number(b.number));
+ const {list,shift,selection,label}=await getReportSelection();
  const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
  const total=list.reduce((n,x)=>n+Number(x.fee||0),0),balance=cash-total;
  $('reportCount').textContent=list.length;$('reportCash').textContent=money(cash);$('reportTotal').textContent=money(total);$('reportBalance').textContent=money(balance);
- $('reportTable').innerHTML=list.length?'<table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor carrera</th><th>Forma de pago</th><th>Efectivo recibido</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'<div><button type="button" data-order-map="'+x.id+'">📍 Google Maps</button></div></td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td><td>'+(x.cashReceived!=null?money(x.cashReceived):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras en este período.</div>';
+ $('reportShiftMeta').textContent=selection?(shift?(shift.status==='open'?'Jornada en curso: ':'Jornada cerrada: ')+label:'Atención: '+label+'. Estos registros antiguos se mantienen separados y no se mezclan con jornadas nuevas.'):'Todavía no hay jornadas ni pedidos para informar.';
+ $('reportTable').innerHTML=list.length?'<table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor carrera</th><th>Forma de pago</th><th>Efectivo recibido</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'<div><button type="button" data-order-map="'+x.id+'">📍 Google Maps</button></div></td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td><td>'+(x.cashReceived!=null?money(x.cashReceived):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras registradas en esta jornada.</div>';
  $('reportTable').querySelectorAll('[data-order-map]').forEach(b=>b.onclick=()=>openOrderMap(list.find(x=>x.id===Number(b.dataset.orderMap))?.address));
 }
-$('reportFrom').value=today();$('reportTo').value=today();$('reportFrom').onchange=renderReport;$('reportTo').onchange=renderReport;
+$('reportShift').onchange=renderReport;
 
 async function createReportPdf(){
  if(!window.jspdf?.jsPDF)throw new Error('No se cargó el generador PDF. Actualiza la APK.');
- const rows=await all(),from=$('reportFrom').value||today(),to=$('reportTo').value||today();
- const list=rows.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.number)-Number(b.number));
- if(!list.length)throw new Error('No hay pedidos en el período seleccionado.');
+ const {list,shift,selection,label}=await getReportSelection();
+ if(!selection)throw new Error('Selecciona una jornada para generar el informe.');
+ if(!list.length)throw new Error('La jornada seleccionada no tiene pedidos registrados.');
+ const period=label;
  const total=list.reduce((n,x)=>n+Number(x.fee||0),0);
  const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
  const balance=cash-total;
@@ -244,14 +262,14 @@ async function createReportPdf(){
  const dateFmt=d=>String(d||'').split('-').reverse().join('/');
  const period=dateFmt(from)+' al '+dateFmt(to);
  let y=12;
- const header=()=>{doc.setFillColor(40,27,16);doc.rect(0,0,pageW,31,'F');doc.setTextColor(255,190,65);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('LA PICA DEL BENJAMIN',left,13);doc.setTextColor(255,255,255);doc.setFontSize(12);doc.text('INFORME DE JORNADA Y REPARTOS',left,22);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Periodo: '+period,pageW-right,22,{align:'right'});y=39;};
+ const header=()=>{doc.setFillColor(40,27,16);doc.rect(0,0,pageW,31,'F');doc.setTextColor(255,190,65);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('LA PICA DEL BENJAMIN',left,13);doc.setTextColor(255,255,255);doc.setFontSize(12);doc.text('INFORME DE JORNADA Y REPARTOS',left,22);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Jornada: '+period,pageW-right,22,{align:'right'});y=39;};
  const footer=()=>{const pages=doc.internal.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);doc.setDrawColor(210,190,160);doc.line(left,pageH-10,pageW-right,pageH-10);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,100,90);doc.text('Generado por Pica Repartos · Valores en pesos chilenos (CLP)',left,pageH-5);doc.text('Pagina '+p+' de '+pages,pageW-right,pageH-5,{align:'right'});}};
  const summary=()=>{const gap=4,w=(pageW-left-right-gap*3)/4,items=[['PEDIDOS',String(list.length)],['EFECTIVO RECIBIDO',fmt(cash)],['GANANCIA POR CARRERAS',fmt(total)],['SALDO A ENTREGAR AL LOCAL',fmt(balance)]];items.forEach((it,i)=>{const x=left+i*(w+gap);doc.setFillColor(250,243,229);doc.setDrawColor(218,190,145);doc.roundedRect(x,y,w,18,2,2,'FD');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(105,75,35);doc.text(it[0],x+3,y+6);doc.setFontSize(12);doc.setTextColor(35,30,25);doc.text(it[1],x+3,y+13.5);});y+=25;};
  const widths=[24,13,100,34,35,52],labels=['Fecha','N°','Direccion','Carrera','Forma de pago','Efectivo recibido'];
  const tableHead=()=>{let x=left;doc.setFillColor(55,39,24);doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8);labels.forEach((t,i)=>{doc.rect(x,y,widths[i],8,'F');doc.text(t,x+2,y+5.3);x+=widths[i]});y+=8;};
  header();summary();doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(45,35,25);doc.text('DETALLE DE PEDIDOS',left,y);y+=5;tableHead();
  for(let idx=0;idx<list.length;idx++){const o=list[idx],addr=doc.splitTextToSize(String(o.address||'Sin direccion'),widths[2]-4),rowH=Math.max(8,Math.max(1,addr.length)*4+3);if(y+rowH>pageH-15){doc.addPage();header();tableHead();}const vals=[dateFmt(o.date),String(o.number||''),addr,fmt(o.fee),String(o.paymentMethod||'Efectivo'),o.paymentMethod==='Pagado'?'—':fmt(o.cashReceived)];let x=left;for(let c=0;c<widths.length;c++){doc.setFillColor(idx%2?255:250,idx%2?255:248,idx%2?255:238);doc.setDrawColor(225,215,200);doc.rect(x,y,widths[c],rowH,'FD');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(45,40,35);const v=Array.isArray(vals[c])?vals[c]:doc.splitTextToSize(vals[c],widths[c]-4);doc.text(v,x+2,y+4.8);x+=widths[c];}y+=rowH;}
- y+=5;if(y+31>pageH-15){doc.addPage();header();}doc.setFillColor(250,243,229);doc.roundedRect(left,y,pageW-left-right,25,2,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(65,45,25);doc.text('RESUMEN PARA CUADRATURA',left+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Total de carreras: '+fmt(total),left+4,y+12);doc.text('Efectivo recibido de clientes: '+fmt(cash),left+90,y+12);doc.setFont('helvetica','bold');doc.text('Saldo a entregar al local: '+fmt(balance),left+190,y+12);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(100,90,80);doc.text(balance>=0?'Diferencia a entregar a jefatura.':'Saldo a favor del repartidor.',left+4,y+19);footer();return {blob:doc.output('blob'),filename:'informe-jornada-'+from+'-a-'+to+'.pdf',mime:'application/pdf'};
+ y+=5;if(y+31>pageH-15){doc.addPage();header();}doc.setFillColor(250,243,229);doc.roundedRect(left,y,pageW-left-right,25,2,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(65,45,25);doc.text('RESUMEN PARA CUADRATURA',left+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Total de carreras: '+fmt(total),left+4,y+12);doc.text('Efectivo recibido de clientes: '+fmt(cash),left+90,y+12);doc.setFont('helvetica','bold');doc.text('Saldo a entregar al local: '+fmt(balance),left+190,y+12);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(100,90,80);doc.text(balance>=0?'Diferencia a entregar a jefatura.':'Saldo a favor del repartidor.',left+4,y+19);footer();return {blob:doc.output('blob'),filename:reportFileName(selection,shift,'pdf'),mime:'application/pdf'};
 }
 async function saveAndMaybeSharePdf(share){
  const status=$('downloadStatus'),btn=share?$('sharePdf'):$('savePdf');if(btn.disabled)return;btn.disabled=true;const old=btn.textContent;btn.textContent=share?'Preparando PDF…':'Guardando PDF…';status.hidden=false;status.textContent='Generando informe…';status.replaceChildren();
@@ -263,40 +281,15 @@ async function saveAndMaybeSharePdf(share){
 $('sharePdf').onclick=()=>saveAndMaybeSharePdf(true);$('savePdf').onclick=()=>saveAndMaybeSharePdf(false);
 $('shareSummary').onclick=async()=>{
  try{
-  const rows=await all();
-  const from=$('reportFrom').value||today();
-  const to=$('reportTo').value||today();
-  const list=rows.filter(x=>x.date>=from&&x.date<=to);
+  const {list,shift,selection,label}=await getReportSelection();
+  if(!selection)throw new Error('Selecciona una jornada para compartir el resumen.');
+  if(!list.length)throw new Error('La jornada seleccionada no tiene pedidos.');
   const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
-  const total=list.reduce((n,x)=>n+Number(x.fee||0),0);
-  const balance=cash-total;
-  const period=from.split('-').reverse().join('/')+' al '+to.split('-').reverse().join('/');
-  const balanceLine=balance>=0
-   ? 'Saldo a entregar al local: '+money(balance)+' (a favor del local)'
-   : 'Saldo a recibir por el repartidor: '+money(Math.abs(balance))+' (a favor del repartidor)';
-  const message=[
-   '🍽️ LA PICÁ DEL BENJAMÍN',
-   'RESUMEN DE CUADRATURA',
-   '📅 Período: '+period,
-   '',
-   '📦 DETALLE DE REPARTOS',
-   '• Total de carreras: '+list.length,
-   '• Efectivo recibido: '+money(cash),
-   '• Ganancia por carreras: '+money(total),
-   '',
-   '💰 CUADRATURA FINAL',
-   balanceLine,
-   '━━━━━━━━━━━━━━━━━━',
-   'La Picá del Benjamín · Control de repartos'
-  ].join('\n');
-  if(navigator.share){
-   await navigator.share({title:'Cuadratura de carreras',text:message});
-  }else{
-   location.href='https://wa.me/?text='+encodeURIComponent(message);
-  }
- }catch(e){
-  if(e?.name!=='AbortError')$('downloadStatus').textContent='No se pudo compartir el resumen: '+(e?.message||String(e));
- }
+  const total=list.reduce((n,x)=>n+Number(x.fee||0),0),balance=cash-total;
+  const balanceLine=balance>=0?'Saldo a entregar al local: '+money(balance)+' (a favor del local)':'Saldo a recibir por el repartidor: '+money(Math.abs(balance))+' (a favor del repartidor)';
+  const message=['🍽️ LA PICÁ DEL BENJAMÍN','RESUMEN DE CUADRATURA','📅 Jornada: '+label,'','📦 DETALLE DE REPARTOS','• Total de carreras: '+list.length,'• Efectivo recibido: '+money(cash),'• Ganancia por carreras: '+money(total),'','💰 CUADRATURA FINAL',balanceLine,'━━━━━━━━━━━━━━━━━━','La Picá del Benjamín · Control de repartos'].join('\\n');
+  if(navigator.share)await navigator.share({title:'Cuadratura de jornada',text:message});else location.href='https://wa.me/?text='+encodeURIComponent(message);
+ }catch(e){if(e?.name!=='AbortError')$('downloadStatus').textContent='No se pudo compartir el resumen: '+(e?.message||String(e))}
 };
 function openSavedReport(){if(!lastReportUri){$('downloadStatus').textContent='No hay un informe guardado en esta sesión. Descarga uno primero.';return}if(window.AndroidDownload&&typeof window.AndroidDownload.openFile==='function'){const result=window.AndroidDownload.openFile(lastReportUri);if(!String(result).startsWith('OK'))$('downloadStatus').textContent='No se pudo abrir el archivo: '+result}else $('downloadStatus').textContent='Abre Descargas / Picá Repartos y selecciona '+lastReportName}
 $('downloadCsv').onclick=async()=>{
@@ -305,9 +298,9 @@ $('downloadCsv').onclick=async()=>{
  btn.disabled=true;btn.textContent='Preparando Excel…';status.hidden=false;status.textContent='Creando planilla profesional…';status.replaceChildren();
  try{
   if(!window.ExcelJS)throw new Error('No se cargó el módulo Excel. Reinstala la versión actualizada de la APK.');
-  const rows=await all(),from=$('reportFrom').value||today(),to=$('reportTo').value||today();
-  const list=rows.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.number)-Number(b.number));
-  if(!list.length){status.textContent='No hay carreras para exportar en el período seleccionado.';return}
+  const {list,shift,selection,label}=await getReportSelection();
+  if(!selection){status.textContent='Selecciona una jornada para exportar.';return}
+  if(!list.length){status.textContent='No hay carreras para exportar en la jornada seleccionada.';return}
   const total=list.reduce((n,x)=>n+Number(x.fee||0),0);
   const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
   const balance=cash-total;
@@ -315,7 +308,7 @@ $('downloadCsv').onclick=async()=>{
   const ws=wb.addWorksheet('Informe de carreras',{views:[{state:'frozen',ySplit:7,showGridLines:false}]});
   ws.columns=[{width:16},{width:13},{width:32},{width:19},{width:19},{width:22},{width:18},{width:18}];
   ws.mergeCells('A1:H1');ws.getCell('A1').value='LA PICÁ DEL BENJAMÍN';ws.getCell('A1').font={name:'Aptos Display',size:19,bold:true,color:{argb:'FFFFFFFF'}};ws.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF3B2819'}};ws.getCell('A1').alignment={vertical:'middle',horizontal:'left'};ws.getRow(1).height=36;
-  ws.mergeCells('A2:H2');ws.getCell('A2').value='INFORME DE CARRERAS  |  Período: '+from.split('-').reverse().join('/')+' al '+to.split('-').reverse().join('/');ws.getCell('A2').font={name:'Aptos',size:11,color:{argb:'FF6B5540'},italic:true};ws.getCell('A2').alignment={vertical:'middle'};ws.getRow(2).height=24;
+  ws.mergeCells('A2:H2');ws.getCell('A2').value='INFORME DE CARRERAS  |  Jornada: '+label;ws.getCell('A2').font={name:'Aptos',size:11,color:{argb:'FF6B5540'},italic:true};ws.getCell('A2').alignment={vertical:'middle'};ws.getRow(2).height=24;
   const cards=[{range:'A4:B4',metric:'A5:B5',label:'TOTAL DE CARRERAS',value:list.length,fmt:'0'},{range:'C4:D4',metric:'C5:D5',label:'EFECTIVO RECIBIDO',value:cash,fmt:'"$"#,##0'},{range:'E4:F4',metric:'E5:F5',label:'GANANCIA POR CARRERAS',value:total,fmt:'"$"#,##0'},{range:'G4:H4',metric:'G5:H5',label:'SALDO A ENTREGAR AL LOCAL',value:balance,fmt:'"$"#,##0'}];
   for(const c of cards){ws.mergeCells(c.range);ws.mergeCells(c.metric);const h=ws.getCell(c.range.split(':')[0]);h.value=c.label;h.font={name:'Aptos',size:9,bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF79552F'}};h.alignment={horizontal:'center',vertical:'middle'};const v=ws.getCell(c.metric.split(':')[0]);v.value=c.value;v.numFmt=c.fmt;v.font={name:'Aptos Display',size:18,bold:true,color:{argb:'FFB7791F'}};v.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF4DF'}};v.alignment={horizontal:'center',vertical:'middle'};}
   ws.getRow(4).height=23;ws.getRow(5).height=38;
@@ -326,7 +319,7 @@ $('downloadCsv').onclick=async()=>{
   ws.autoFilter={from:'A8',to:'F'+(8+list.length)};ws.getColumn(4).alignment={horizontal:'right'};ws.getColumn(6).alignment={horizontal:'right'};
   const sumRow=10+list.length;ws.mergeCells('A'+sumRow+':C'+sumRow);ws.getCell('A'+sumRow).value='TOTALES DEL PERÍODO';ws.getCell('A'+sumRow).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getCell('A'+sumRow).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF3B2819'}};ws.getCell('D'+sumRow).value=total;ws.getCell('D'+sumRow).numFmt='"$"#,##0';ws.getCell('D'+sumRow).font={bold:true,color:{argb:'FF9A641C'}};ws.getCell('F'+sumRow).value=cash;ws.getCell('F'+sumRow).numFmt='"$"#,##0';ws.getCell('F'+sumRow).font={bold:true,color:{argb:'FF9A641C'}};ws.getCell('G'+sumRow).value='Saldo local';ws.getCell('G'+sumRow).font={bold:true,color:{argb:'FF3B2819'}};ws.getCell('H'+sumRow).value=balance;ws.getCell('H'+sumRow).numFmt='"$"#,##0';ws.getCell('H'+sumRow).font={bold:true,color:{argb:'FF9A641C'}};
   ws.mergeCells('A'+(sumRow+2)+':H'+(sumRow+2));ws.getCell('A'+(sumRow+2)).value='Generado por Picá Repartos · Valores expresados en pesos chilenos (CLP)';ws.getCell('A'+(sumRow+2)).font={italic:true,size:9,color:{argb:'FF8A8178'}};
-  const buffer=await wb.xlsx.writeBuffer(),filename='informe-carreras-'+from+'-a-'+to+'.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',blob=new Blob([buffer],{type:mime});
+  const buffer=await wb.xlsx.writeBuffer(),filename=reportFileName(selection,shift,'xlsx'),mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',blob=new Blob([buffer],{type:mime});
   if(window.AndroidDownload&&typeof window.AndroidDownload.saveFile==='function'){
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(reader.error||new Error('No se pudo leer el archivo'));reader.readAsDataURL(blob)});
    const result=window.AndroidDownload.saveFile(dataUrl,filename,mime);if(!String(result).startsWith('OK:'))throw new Error(String(result||'Android no confirmó el guardado'));
