@@ -259,11 +259,11 @@ $('reportShift').onchange=renderReport;
 
 async function createReportPdf(){
  if(!window.jspdf?.jsPDF)throw new Error('No se cargó el generador PDF. Actualiza la APK.');
- const {list,label,key}=await getReportSelection();
- if(!list.length)throw new Error('No hay pedidos en la jornada seleccionada.');
+ const {list,consumptions,label,key}=await getReportSelection();
+ if(!list.length&&!consumptions.length)throw new Error('No hay movimientos en la jornada seleccionada.');
  const total=list.reduce((n,x)=>n+Number(x.fee||0),0);
  const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
- const balance=cash-total;
+ const spent=consumptions.reduce((n,x)=>n+Number(x.amount||0),0),balance=cash-total+spent;
  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),left=12,right=12;
  const fmt=n=>'$'+Number(n||0).toLocaleString('es-CL');
@@ -272,11 +272,12 @@ async function createReportPdf(){
  let y=12;
  const header=()=>{doc.setFillColor(40,27,16);doc.rect(0,0,pageW,31,'F');doc.setTextColor(255,190,65);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('LA PICA DEL BENJAMIN',left,13);doc.setTextColor(255,255,255);doc.setFontSize(12);doc.text('INFORME DE JORNADA Y REPARTOS',left,22);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Periodo: '+period,pageW-right,22,{align:'right'});y=39;};
  const footer=()=>{const pages=doc.internal.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);doc.setDrawColor(210,190,160);doc.line(left,pageH-10,pageW-right,pageH-10);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,100,90);doc.text('Generado por Pica Repartos · Valores en pesos chilenos (CLP)',left,pageH-5);doc.text('Pagina '+p+' de '+pages,pageW-right,pageH-5,{align:'right'});}};
- const summary=()=>{const gap=4,w=(pageW-left-right-gap*3)/4,items=[['PEDIDOS',String(list.length)],['EFECTIVO RECIBIDO',fmt(cash)],['GANANCIA POR CARRERAS',fmt(total)],['SALDO A ENTREGAR AL LOCAL',fmt(balance)]];items.forEach((it,i)=>{const x=left+i*(w+gap);doc.setFillColor(250,243,229);doc.setDrawColor(218,190,145);doc.roundedRect(x,y,w,18,2,2,'FD');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(105,75,35);doc.text(it[0],x+3,y+6);doc.setFontSize(12);doc.setTextColor(35,30,25);doc.text(it[1],x+3,y+13.5);});y+=25;};
+ const summary=()=>{const gap=3,w=(pageW-left-right-gap*4)/5,items=[['CARRERAS',String(list.length)],['EFECTIVO RECIBIDO',fmt(cash)],['GANANCIA POR CARRERAS',fmt(total)],['CONSUMO LOCAL',fmt(spent)],['SALDO FINAL',fmt(balance)]];items.forEach((it,i)=>{const x=left+i*(w+gap);doc.setFillColor(250,243,229);doc.setDrawColor(218,190,145);doc.roundedRect(x,y,w,18,2,2,'FD');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(105,75,35);doc.text(it[0],x+3,y+6);doc.setFontSize(12);doc.setTextColor(35,30,25);doc.text(it[1],x+3,y+13.5);});y+=25;};
  const widths=[24,13,100,34,35,52],labels=['Fecha','N°','Direccion','Carrera','Forma de pago','Efectivo recibido'];
  const tableHead=()=>{let x=left;doc.setFillColor(55,39,24);doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8);labels.forEach((t,i)=>{doc.rect(x,y,widths[i],8,'F');doc.text(t,x+2,y+5.3);x+=widths[i]});y+=8;};
  header();summary();doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(45,35,25);doc.text('DETALLE DE PEDIDOS',left,y);y+=5;tableHead();
  for(let idx=0;idx<list.length;idx++){const o=list[idx],addr=doc.splitTextToSize(String(o.address||'Sin direccion'),widths[2]-4),rowH=Math.max(8,Math.max(1,addr.length)*4+3);if(y+rowH>pageH-15){doc.addPage();header();tableHead();}const vals=[dateFmt(o.date),String(o.number||''),addr,fmt(o.fee),String(o.paymentMethod||'Efectivo'),o.paymentMethod==='Pagado'?'—':fmt(o.cashReceived)];let x=left;for(let c=0;c<widths.length;c++){doc.setFillColor(idx%2?255:250,idx%2?255:248,idx%2?255:238);doc.setDrawColor(225,215,200);doc.rect(x,y,widths[c],rowH,'FD');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(45,40,35);const v=Array.isArray(vals[c])?vals[c]:doc.splitTextToSize(vals[c],widths[c]-4);doc.text(v,x+2,y+4.8);x+=widths[c];}y+=rowH;}
+ if(consumptions.length){y+=5;if(y+18>pageH-15){doc.addPage();header();}doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(45,35,25);doc.text('CONSUMOS EN EL LOCAL (NO CUENTAN COMO CARRERAS)',left,y+4);y+=8;for(const item of consumptions){if(y+8>pageH-15){doc.addPage();header();}doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(45,40,35);doc.text(dateFmt(item.date)+'  ·  '+String(item.description||'Consumo'),left,y+4);doc.text(fmt(item.amount),pageW-right,y+4,{align:'right'});y+=7;}}
  y+=5;if(y+31>pageH-15){doc.addPage();header();}doc.setFillColor(250,243,229);doc.roundedRect(left,y,pageW-left-right,25,2,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(65,45,25);doc.text('RESUMEN PARA CUADRATURA',left+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Total de carreras: '+fmt(total),left+4,y+12);doc.text('Efectivo recibido de clientes: '+fmt(cash),left+90,y+12);doc.setFont('helvetica','bold');doc.text('Saldo a entregar al local: '+fmt(balance),left+190,y+12);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(100,90,80);doc.text(balance>=0?'Diferencia a entregar a jefatura.':'Saldo a favor del repartidor.',left+4,y+19);footer();return {blob:doc.output('blob'),filename:'informe-jornada-'+reportFileKey(key)+'.pdf',mime:'application/pdf'};
 }
 async function saveAndMaybeSharePdf(share){
