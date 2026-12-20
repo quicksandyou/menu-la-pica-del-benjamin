@@ -280,6 +280,8 @@ jobs:
             fs.writeFileSync(path.join(values, 'pica_icon_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="pica_icon_background">#0c0806</color></resources>\n');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
+      - name: Preparar carpeta de firma Android
+        run: mkdir -p "$HOME/.android"
       - name: Conservar clave de firma Android entre compilaciones
         uses: actions/cache@v4
         with:
