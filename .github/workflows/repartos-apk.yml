@@ -53,26 +53,134 @@ jobs:
           import android.os.Build;
           import android.os.Environment;
           import android.provider.MediaStore;
+          import android.provider.DocumentsContract;
+          import android.database.Cursor;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
           import java.io.OutputStream;
+          import java.io.InputStream;
+          import java.io.ByteArrayOutputStream;
+          import java.nio.charset.StandardCharsets;
 
           public class MainActivity extends BridgeActivity {
+              private static final int REQ_DRIVE_FOLDER = 7101;
+              private static final int REQ_DRIVE_RESTORE = 7102;
+              private static final String PREFS = "pica_repartos_backup";
+              private static final String DRIVE_TREE = "drive_tree_uri";
+
               @Override
               public void onCreate(android.os.Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   getBridge().getWebView().addJavascriptInterface(new DownloadBridge(), "AndroidDownload");
               }
 
+              private void js(String script) {
+                  runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(script, null));
+              }
+
+              private void jsMessage(String callback, boolean ok, String message) {
+                  String encoded = Base64.encodeToString(message.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                  js("window." + callback + "&&window." + callback + "(" + ok + ",'" + encoded + "')");
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+                  Uri uri = data.getData();
+                  try {
+                      if (requestCode == REQ_DRIVE_FOLDER) {
+                          int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                          getContentResolver().takePersistableUriPermission(uri, flags);
+                          getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(DRIVE_TREE, uri.toString()).apply();
+                          js("window.onDriveFolderSelected&&window.onDriveFolderSelected()");
+                      } else if (requestCode == REQ_DRIVE_RESTORE) {
+                          getContentResolver().takePersistableUriPermission(uri, data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                          try (InputStream in = getContentResolver().openInputStream(uri);
+                               ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                              if (in == null) throw new IllegalStateException("No se pudo abrir el respaldo.");
+                              byte[] buffer = new byte[8192]; int n;
+                              while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+                              String encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                              js("window.onDriveRestoreData&&window.onDriveRestoreData('" + encoded + "')");
+                          }
+                      }
+                  } catch (Exception error) {
+                      jsMessage("onDriveBackupResult", false, error.getMessage() == null ? "Error de acceso a Google Drive." : error.getMessage());
+                  }
+              }
+
               public class DownloadBridge {
+                  @JavascriptInterface
+                  public boolean isDriveConnected() {
+                      return getSharedPreferences(PREFS, MODE_PRIVATE).contains(DRIVE_TREE);
+                  }
+
+                  @JavascriptInterface
+                  public void chooseDriveFolder() {
+                      runOnUiThread(() -> {
+                          Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                          startActivityForResult(intent, REQ_DRIVE_FOLDER);
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void backupToDrive(String json) {
+                      new Thread(() -> {
+                          try {
+                              String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(DRIVE_TREE, null);
+                              if (saved == null) throw new IllegalStateException("Primero conecta una carpeta de Google Drive.");
+                              Uri tree = Uri.parse(saved);
+                              String treeId = DocumentsContract.getTreeDocumentId(tree);
+                              Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId);
+                              String filename = "PicaRepartos-respaldo.json";
+                              Uri existing = null;
+                              try (Cursor cursor = getContentResolver().query(children,
+                                      new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                                      null, null, null)) {
+                                  if (cursor != null) while (cursor.moveToNext()) {
+                                      String name = cursor.getString(1);
+                                      if (filename.equals(name)) {
+                                          String id = cursor.getString(0);
+                                          existing = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                                          break;
+                                      }
+                                  }
+                              }
+                              if (existing != null) DocumentsContract.deleteDocument(getContentResolver(), existing);
+                              Uri file = DocumentsContract.createDocument(getContentResolver(), tree,
+                                      "application/json", filename);
+                              if (file == null) throw new IllegalStateException("Google Drive no permitió crear el archivo.");
+                              try (OutputStream output = getContentResolver().openOutputStream(file, "wt")) {
+                                  if (output == null) throw new IllegalStateException("No se pudo escribir el respaldo.");
+                                  output.write(json.getBytes(StandardCharsets.UTF_8));
+                                  output.flush();
+                              }
+                              jsMessage("onDriveBackupResult", true, "Respaldo guardado.");
+                          } catch (Exception error) {
+                              jsMessage("onDriveBackupResult", false, error.getMessage() == null ? "No se pudo guardar el respaldo." : error.getMessage());
+                          }
+                      }).start();
+                  }
+
+                  @JavascriptInterface
+                  public void restoreFromDrive() {
+                      runOnUiThread(() -> {
+                          Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("application/json");
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                          startActivityForResult(intent, REQ_DRIVE_RESTORE);
+                      });
+                  }
+
                   @JavascriptInterface
                   public String saveFile(String base64, String fileName, String mimeType) {
                       Uri uri = null;
                       try {
-                          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                              return "ERROR:Se requiere Android 10 o superior para guardar directamente en Descargas.";
-                          }
+                          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "ERROR:Se requiere Android 10 o superior para guardar directamente en Descargas.";
                           byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                           ContentValues values = new ContentValues();
                           values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
@@ -83,8 +191,7 @@ jobs:
                           if (uri == null) return "ERROR:Android no pudo crear el archivo.";
                           try (OutputStream output = getContentResolver().openOutputStream(uri)) {
                               if (output == null) throw new IllegalStateException("No se pudo abrir el archivo.");
-                              output.write(bytes);
-                              output.flush();
+                              output.write(bytes); output.flush();
                           }
                           ContentValues ready = new ContentValues();
                           ready.put(MediaStore.Downloads.IS_PENDING, 0);
@@ -109,9 +216,7 @@ jobs:
                           intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                           runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Compartir informe PDF")));
                           return "OK";
-                      } catch (Exception error) {
-                          return "ERROR:" + error.getMessage();
-                      }
+                      } catch (Exception error) { return "ERROR:" + error.getMessage(); }
                   }
 
                   @JavascriptInterface
@@ -124,9 +229,7 @@ jobs:
                           intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                           startActivity(Intent.createChooser(intent, "Abrir informe de carreras"));
                           return "OK";
-                      } catch (Exception error) {
-                          return "ERROR:" + error.getMessage();
-                      }
+                      } catch (Exception error) { return "ERROR:" + error.getMessage(); }
                   }
 
                   @JavascriptInterface
@@ -135,9 +238,7 @@ jobs:
                           Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                           startActivity(intent);
                           return "OK";
-                      } catch (Exception error) {
-                          return "ERROR:" + error.getMessage();
-                      }
+                      } catch (Exception error) { return "ERROR:" + error.getMessage(); }
                   }
               }
           }
@@ -175,6 +276,18 @@ jobs:
             fs.writeFileSync(path.join(values, 'pica_icon_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="pica_icon_background">#0c0806</color></resources>\n');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
+      - name: Restaurar clave de firma estable para conservar los datos entre actualizaciones
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+            chmod 600 "$HOME/.android/debug.keystore"
+            echo "Clave de firma estable configurada."
+          else
+            echo "::warning::Falta el secreto ANDROID_DEBUG_KEYSTORE_BASE64. Esta compilación usará una clave temporal y reinstalarla puede exigir desinstalar la versión anterior."
+          fi
       - name: Compilar APK Android
         run: |
           cd android
