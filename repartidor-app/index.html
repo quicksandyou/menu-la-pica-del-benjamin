@@ -290,14 +290,14 @@ async function saveAndMaybeSharePdf(share){
 $('sharePdf').onclick=()=>saveAndMaybeSharePdf(true);$('savePdf').onclick=()=>saveAndMaybeSharePdf(false);
 $('shareSummary').onclick=async()=>{
  try{
-  const {list,label}=await getReportSelection();
+  const {list,consumptions,label}=await getReportSelection();
   const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
-  const total=list.reduce((n,x)=>n+Number(x.fee||0),0);
-  const balance=cash-total;
+  const total=list.reduce((n,x)=>n+Number(x.fee||0),0),spent=consumptions.reduce((n,x)=>n+Number(x.amount||0),0);
+  const balance=cash-total+spent;
   const period=label;
   const balanceLine=balance>=0
-   ? 'Saldo a entregar al local: '+money(balance)+' (a favor del local)'
-   : 'Saldo a recibir por el repartidor: '+money(Math.abs(balance))+' (a favor del repartidor)';
+   ? 'Saldo en contra / a entregar al local: '+money(balance)
+   : 'Saldo a favor del repartidor: '+money(Math.abs(balance));
   const message=[
    '🍽️ LA PICÁ DEL BENJAMÍN',
    'RESUMEN DE CUADRATURA',
@@ -307,6 +307,7 @@ $('shareSummary').onclick=async()=>{
    '• Total de carreras: '+list.length,
    '• Efectivo recibido: '+money(cash),
    '• Ganancia por carreras: '+money(total),
+   '• Consumos en el local (no son carreras): '+money(spent),
    '',
    '💰 CUADRATURA FINAL',
    balanceLine,
