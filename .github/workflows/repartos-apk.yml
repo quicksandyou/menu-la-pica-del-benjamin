@@ -137,7 +137,11 @@ jobs:
                               String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(DRIVE_TREE, null);
                               if (saved == null) throw new IllegalStateException("Primero conecta una carpeta de Google Drive.");
                               Uri tree = Uri.parse(saved);
+                              if (!DocumentsContract.isTreeUri(tree)) {
+                                  throw new IllegalStateException("La carpeta guardada no es una URI de tipo árbol. Vuelve a conectar la carpeta de Google Drive.");
+                              }
                               String treeId = DocumentsContract.getTreeDocumentId(tree);
+                              Uri parentDocument = DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
                               Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId);
                               String filename = "PicaRepartos-respaldo.json";
                               Uri existing = null;
@@ -154,7 +158,9 @@ jobs:
                                   }
                               }
                               if (existing != null) DocumentsContract.deleteDocument(getContentResolver(), existing);
-                              Uri file = DocumentsContract.createDocument(getContentResolver(), tree,
+                              // createDocument necesita el URI del documento padre dentro del árbol,
+                              // no el URI raíz del árbol devuelto por ACTION_OPEN_DOCUMENT_TREE.
+                              Uri file = DocumentsContract.createDocument(getContentResolver(), parentDocument,
                                       "application/json", filename);
                               if (file == null) throw new IllegalStateException("Google Drive no permitió crear el archivo.");
                               try (OutputStream output = getContentResolver().openOutputStream(file, "wt")) {
