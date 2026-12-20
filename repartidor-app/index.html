@@ -245,11 +245,14 @@ async function renderReport(){
  if([...sel.options].some(o=>o.value===previous))sel.value=previous;
  else if(activeShift&&[...sel.options].some(o=>o.value===activeShift.id))sel.value=activeShift.id;
  else if(sel.options.length)sel.selectedIndex=0;
- const {list,label}=await getReportSelection();
+ const {list,consumptions,label}=await getReportSelection();
  const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
- const total=list.reduce((n,x)=>n+Number(x.fee||0),0),balance=cash-total;
- $('reportCount').textContent=list.length;$('reportCash').textContent=money(cash);$('reportTotal').textContent=money(total);$('reportBalance').textContent=money(balance);
- $('reportTable').innerHTML=list.length?'<div class="small" style="margin:8px 0">Jornada: '+escapeHTML(label)+'</div><table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor carrera</th><th>Forma de pago</th><th>Efectivo recibido</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'<div><button type="button" data-order-map="'+x.id+'">📍 Google Maps</button></div></td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td><td>'+(x.cashReceived!=null?money(x.cashReceived):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras en esta jornada.</div>';
+ const total=list.reduce((n,x)=>n+Number(x.fee||0),0),spent=consumptions.reduce((n,x)=>n+Number(x.amount||0),0),balance=cash-total+spent;
+ $('reportCount').textContent=list.length;$('reportCash').textContent=money(cash);$('reportTotal').textContent=money(total);$('reportBalance').textContent=money(balance);$('reportConsumption').textContent=money(spent);
+ const raceTable=list.length?'<table><thead><tr><th>Fecha</th><th>N° pedido</th><th>Dirección</th><th>Valor carrera</th><th>Forma de pago</th><th>Efectivo recibido</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.number)+'</td><td>'+escapeHTML(x.address)+'<div><button type="button" data-order-map="'+x.id+'">📍 Google Maps</button></div></td><td>'+money(x.fee)+'</td><td>'+escapeHTML(x.paymentMethod||'Efectivo')+'</td><td>'+(x.cashReceived!=null?money(x.cashReceived):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="status">No hay carreras en esta jornada.</div>';
+ const consumptionTable=consumptions.length?'<h3>🍽️ Consumos en el local (no cuentan como carreras)</h3><table><thead><tr><th>Fecha</th><th>Detalle</th><th>Descuento</th></tr></thead><tbody>'+consumptions.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.description)+'</td><td>'+money(x.amount)+'</td></tr>').join('')+'</tbody></table>':'';
+ const balanceLabel=balance>=0?'Saldo en contra / a entregar al local: '+money(balance):'Saldo a favor del repartidor: '+money(Math.abs(balance));
+ $('reportTable').innerHTML='<div class="small" style="margin:8px 0">Jornada: '+escapeHTML(label)+'</div>'+raceTable+consumptionTable+'<div class="status"><strong>'+balanceLabel+'</strong></div>';
  $('reportTable').querySelectorAll('[data-order-map]').forEach(b=>b.onclick=()=>openOrderMap(list.find(x=>x.id===Number(b.dataset.orderMap))?.address));
 }
 $('reportShift').onchange=renderReport;
