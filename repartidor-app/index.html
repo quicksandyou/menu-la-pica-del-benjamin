@@ -147,9 +147,9 @@ async function render(){
  $('shiftStatus').textContent=activeShift?'🟢 Jornada en curso':'⚪ No hay una jornada iniciada';
  $('shiftMeta').textContent=activeShift?'Inicio: '+new Date(activeShift.startedAt).toLocaleString('es-CL')+' · Los pedidos se numeran desde #1 y permanecen en esta jornada aunque pase la medianoche.':'Inicia manualmente una nueva jornada. No se registrarán pedidos hasta abrirla.';
  $('startShift').disabled=!!activeShift;$('closeShift').disabled=!activeShift;
- const current=activeShift?rows.filter(x=>x.shiftId===activeShift.id):[];
- $('count').textContent=current.length;$('fees').textContent=money(current.reduce((n,x)=>n+Number(x.fee||0),0));
- $('cashTotal').textContent=money(current.filter(x=>x.paymentMethod==='Efectivo'||(!x.paymentMethod&&Number(x.cash)>0)).reduce((n,x)=>n+Number(x.cashReceived||0),0));
+ const current=activeShift?rows.filter(x=>x.shiftId===activeShift.id):[],races=current.filter(x=>x.kind!=='consumption');
+ $('count').textContent=races.length;$('fees').textContent=money(races.reduce((n,x)=>n+Number(x.fee||0),0));
+ $('cashTotal').textContent=money(races.filter(x=>x.paymentMethod==='Efectivo'||(!x.paymentMethod&&Number(x.cash)>0)).reduce((n,x)=>n+Number(x.cashReceived||0),0));
  $('paidTotal').textContent=money(current.filter(x=>x.paymentMethod==='Pagado'||(!x.paymentMethod&&Number(x.transfer)>0)).reduce((n,x)=>n+Number(x.fee||0),0));
  const sel=$('filterShift'),previous=sel.value;sel.innerHTML='';
  shifts.forEach(sh=>{const op=document.createElement('option');op.value=sh.id;op.textContent=(sh.status==='open'?'🟢 ':'✓ ')+shiftLabel(sh);sel.appendChild(op)});
