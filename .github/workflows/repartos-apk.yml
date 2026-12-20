@@ -276,6 +276,11 @@ jobs:
             fs.writeFileSync(path.join(values, 'pica_icon_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="pica_icon_background">#0c0806</color></resources>\n');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
+      - name: Conservar clave de firma Android entre compilaciones
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: pica-repartos-debug-signing-key-v1
       - name: Restaurar clave de firma estable para conservar los datos entre actualizaciones
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
