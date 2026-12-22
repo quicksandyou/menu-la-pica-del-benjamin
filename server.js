@@ -460,24 +460,56 @@ const server = http.createServer(async (req, res) => {
       const destination=String(data.destination||"").trim().slice(0,180);
       const locality=String(data.locality||"Linares").trim().slice(0,80);
       if(origin.length<5||destination.length<5) return send(res,400,{error:"Ingresa origen y destino con calle y comuna."});
+      async function fetchJson(url,options={},timeoutMs=10000){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+        try{const response=await fetch(url,{...options,signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);return await response.json();}
+        finally{clearTimeout(timer)}
+      }
+      let nominatimQueue=Promise.resolve(),lastNominatimAt=0;
       async function locate(address){
-        const u=new URL("https://photon.komoot.io/api/");
-        u.searchParams.set("q",address+", "+locality+", Chile");
-        u.searchParams.set("lat","-35.846");u.searchParams.set("lon","-71.593");
-        u.searchParams.set("limit","5");u.searchParams.set("lang","es");
-        const r=await fetch(u,{headers:{"User-Agent":"LaPicaDelBenjamin/1.0 fare-calculator"},signal:AbortSignal.timeout(8000)});
-        if(!r.ok)throw new Error("No se pudo buscar una de las direcciones.");
-        const j=await r.json();
-        const f=(j.features||[]).find(x=>String(x.properties?.country||"").toLowerCase().includes("chile")&&x.geometry?.coordinates?.length===2);
-        if(!f)throw new Error("No encontramos: "+address+". Agrega comuna y región.");
-        return {lon:Number(f.geometry.coordinates[0]),lat:Number(f.geometry.coordinates[1]),label:[f.properties?.name,f.properties?.housenumber,f.properties?.city||f.properties?.town||f.properties?.county].filter(Boolean).join(" ")};
+        const coordinateMatch=address.match(/^(?:GPS:\\s*)?(-?\\d{1,2}(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d{1,3}(?:\\.\\d+)?)$/i);
+        if(coordinateMatch){
+          const lat=Number(coordinateMatch[1]),lon=Number(coordinateMatch[2]);
+          if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-56&&lat<=-17&&lon>=-76&&lon<=-66)return {lat,lon,label:"Ubicación actual (GPS)"};
+          throw new Error("Las coordenadas GPS no corresponden a Chile.");
+        }
+        const query=address+", "+locality+", Chile";
+        let photonFailure="sin resultados";
+        try{
+          const u=new URL("https://photon.komoot.io/api/");
+          u.searchParams.set("q",query);u.searchParams.set("lat","-35.846");u.searchParams.set("lon","-71.593");
+          u.searchParams.set("limit","5");u.searchParams.set("lang","es");
+          const j=await fetchJson(u,{headers:{"User-Agent":"LaPicaDelBenjamin/1.0 fare-calculator","Accept":"application/json"}},9000);
+          const f=(j.features||[]).find(x=>String(x.properties?.country||"").toLowerCase().includes("chile")&&x.geometry?.coordinates?.length===2);
+          if(f)return {lon:Number(f.geometry.coordinates[0]),lat:Number(f.geometry.coordinates[1]),label:[f.properties?.name,f.properties?.housenumber,f.properties?.city||f.properties?.town||f.properties?.county].filter(Boolean).join(" ")};
+          photonFailure="Photon no encontró resultados en Chile";
+        }catch(error){photonFailure="Photon: "+(error.name==="AbortError"?"tiempo agotado":error.message)}
+        try{
+          const task=nominatimQueue.then(async()=>{
+            const wait=Math.max(0,1100-(Date.now()-lastNominatimAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+            lastNominatimAt=Date.now();
+            const u=new URL("https://nominatim.openstreetmap.org/search");
+            u.searchParams.set("format","jsonv2");u.searchParams.set("limit","1");u.searchParams.set("countrycodes","cl");u.searchParams.set("q",query);
+            return await fetchJson(u,{headers:{"User-Agent":"LaPicaDelBenjamin/1.0 (delivery fare calculator)","Accept-Language":"es"},},12000);
+          });
+          nominatimQueue=task.catch(()=>{});
+          const rows=await task,hit=rows?.[0];
+          if(hit){const lat=Number(hit.lat),lon=Number(hit.lon);if(Number.isFinite(lat)&&Number.isFinite(lon))return {lat,lon,label:hit.name||hit.display_name||address};}
+          throw new Error("Nominatim no encontró la dirección.");
+        }catch(error){throw new Error("No pudimos ubicar «"+address+"». Verifica calle y comuna. "+photonFailure+"; respaldo: "+error.message)}
       }
       const [a,b]=await Promise.all([locate(origin),locate(destination)]);
-      const routeUrl="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=false&alternatives=false&steps=false";
-      const rr=await fetch(routeUrl,{signal:AbortSignal.timeout(10000)});
-      if(!rr.ok)throw new Error("No se pudo calcular la ruta vial. Inténtalo nuevamente.");
-      const routeData=await rr.json(),route=routeData.routes?.[0];
-      if(routeData.code!=="Ok"||!route)throw new Error("No encontramos una ruta en vehículo entre esas direcciones.");
+      const coordinates=a.lon+","+a.lat+";"+b.lon+","+b.lat;
+      const routeUrls=[
+        "https://router.project-osrm.org/route/v1/driving/"+coordinates+"?overview=false&alternatives=false&steps=false",
+        "https://routing.openstreetmap.de/routed-car/route/v1/driving/"+coordinates+"?overview=false&alternatives=false&steps=false"
+      ];
+      let route=null,routeFailures=[];
+      for(const routeUrl of routeUrls){
+        try{const candidate=await fetchJson(routeUrl,{},12000),candidateRoute=candidate.routes?.[0];if(candidate.code==="Ok"&&candidateRoute){route=candidateRoute;break}routeFailures.push(candidate.message||candidate.code||"sin ruta")}
+        catch(error){routeFailures.push(error.name==="AbortError"?"tiempo agotado":error.message)}
+      }
+      if(!route)throw new Error("Los servicios de rutas no respondieron o no encontraron un camino. Detalle: "+routeFailures.join(" / "));
       const km=route.distance/1000,minutes=route.duration/60;
       if(!Number.isFinite(km)||km<=0||km>100)throw new Error("La distancia calculada no es válida para una entrega local.");
       // Estimación conservadora: tiempo del conductor + operación de moto + base de servicio.
@@ -488,7 +520,7 @@ const server = http.createServer(async (req, res) => {
       const floor=Math.max(2000,Math.ceil(cost/500)*500);
       const suggested=Math.max(2000,Math.round((cost*1.28)/500)*500);
       const ceiling=Math.max(suggested,Math.round((cost*1.48)/500)*500);
-      const result={origin:a.label||origin,destination:b.label||destination,distance_km:Number(km.toFixed(1)),duration_minutes:Math.max(1,Math.round(minutes)),estimated_cost_clp:cost,minimum_clp:floor,recommended_clp:suggested,upper_reference_clp:ceiling,breakdown:{base_clp:base,vehicle_round_trip_clp:operating,driver_time_clp:timeCost},currency:"CLP",provider:"OpenStreetMap / OSRM"};
+      const result={origin:a.label||origin,destination:b.label||destination,distance_km:Number(km.toFixed(1)),duration_minutes:Math.max(1,Math.round(minutes)),estimated_cost_clp:cost,minimum_clp:floor,recommended_clp:suggested,upper_reference_clp:ceiling,breakdown:{base_clp:base,vehicle_round_trip_clp:operating,driver_time_clp:timeCost},currency:"CLP",provider:"OpenStreetMap / OSRM (con respaldo)"};
       let aiAdvice=null,aiEnabled=Boolean(process.env.OPENAI_API_KEY);
       if(aiEnabled){
         try{
