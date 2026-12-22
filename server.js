@@ -450,6 +450,63 @@ const server = http.createServer(async (req, res) => {
 
 
 
+
+  // Calculadora de tarifa de reparto: geocodificación + ruta vial + estimación transparente.
+  if (req.method === "POST" && requestPath === "/api/calcular-carrera") {
+    if (isRateLimited(req, 12, 60_000)) return send(res,429,{error:"Hay muchas consultas seguidas. Espera un minuto e inténtalo nuevamente."});
+    try {
+      const data=await readJson(req);
+      const origin=String(data.origin||"").trim().slice(0,180);
+      const destination=String(data.destination||"").trim().slice(0,180);
+      const locality=String(data.locality||"Linares").trim().slice(0,80);
+      if(origin.length<5||destination.length<5) return send(res,400,{error:"Ingresa origen y destino con calle y comuna."});
+      async function locate(address){
+        const u=new URL("https://photon.komoot.io/api/");
+        u.searchParams.set("q",address+", "+locality+", Chile");
+        u.searchParams.set("lat","-35.846");u.searchParams.set("lon","-71.593");
+        u.searchParams.set("limit","5");u.searchParams.set("lang","es");
+        const r=await fetch(u,{headers:{"User-Agent":"LaPicaDelBenjamin/1.0 fare-calculator"},signal:AbortSignal.timeout(8000)});
+        if(!r.ok)throw new Error("No se pudo buscar una de las direcciones.");
+        const j=await r.json();
+        const f=(j.features||[]).find(x=>String(x.properties?.country||"").toLowerCase().includes("chile")&&x.geometry?.coordinates?.length===2);
+        if(!f)throw new Error("No encontramos: "+address+". Agrega comuna y región.");
+        return {lon:Number(f.geometry.coordinates[0]),lat:Number(f.geometry.coordinates[1]),label:[f.properties?.name,f.properties?.housenumber,f.properties?.city||f.properties?.town||f.properties?.county].filter(Boolean).join(" ")};
+      }
+      const [a,b]=await Promise.all([locate(origin),locate(destination)]);
+      const routeUrl="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=false&alternatives=false&steps=false";
+      const rr=await fetch(routeUrl,{signal:AbortSignal.timeout(10000)});
+      if(!rr.ok)throw new Error("No se pudo calcular la ruta vial. Inténtalo nuevamente.");
+      const routeData=await rr.json(),route=routeData.routes?.[0];
+      if(routeData.code!=="Ok"||!route)throw new Error("No encontramos una ruta en vehículo entre esas direcciones.");
+      const km=route.distance/1000,minutes=route.duration/60;
+      if(!Number.isFinite(km)||km<=0||km>100)throw new Error("La distancia calculada no es válida para una entrega local.");
+      // Estimación conservadora: tiempo del conductor + operación de moto + base de servicio.
+      const operating=Math.round(km*2*220);
+      const timeCost=Math.round(minutes*1.5*45);
+      const base=700;
+      const cost=base+operating+timeCost;
+      const floor=Math.max(2000,Math.ceil(cost/500)*500);
+      const suggested=Math.max(2000,Math.round((cost*1.28)/500)*500);
+      const ceiling=Math.max(suggested,Math.round((cost*1.48)/500)*500);
+      const result={origin:a.label||origin,destination:b.label||destination,distance_km:Number(km.toFixed(1)),duration_minutes:Math.max(1,Math.round(minutes)),estimated_cost_clp:cost,minimum_clp:floor,recommended_clp:suggested,upper_reference_clp:ceiling,breakdown:{base_clp:base,vehicle_round_trip_clp:operating,driver_time_clp:timeCost},currency:"CLP",provider:"OpenStreetMap / OSRM"};
+      let aiAdvice=null,aiEnabled=Boolean(process.env.OPENAI_API_KEY);
+      if(aiEnabled){
+        try{
+          const prompt="Eres un asistente que orienta tarifas justas de reparto en Linares, Chile. Analiza esta estimación y responde en español chileno claro, máximo 90 palabras. No inventes datos ni cambies los valores calculados. Explica que es una referencia y que tráfico, lluvia, espera, seguridad y retorno pueden modificarla. Datos: "+JSON.stringify(result);
+          const ai=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",input:prompt,max_output_tokens:160}),signal:AbortSignal.timeout(12000)});
+          const aj=await ai.json();
+          if(!ai.ok)throw new Error(aj.error?.message||"OpenAI no disponible");
+          aiAdvice=String(aj.output_text||aj.output?.flatMap(x=>x.content||[]).map(x=>x.text||"").join(" ")||"").trim()||null;
+        }catch(e){console.warn("Fare AI advice unavailable:",e.message);aiAdvice="La recomendación numérica se calculó con distancia y tiempo de ruta. La explicación de IA no está disponible temporalmente."}
+      }
+      return send(res,200,{...result,ai_enabled:aiEnabled,ai_advice:aiAdvice,notice:"Estimación orientativa. Confirma el monto con el local antes de aceptar la carrera."});
+    }catch(error){
+      console.error("Fare calculation:",error.message);
+      return send(res,502,{error:error.message||"No se pudo calcular una tarifa."});
+    }
+  }
+
+
   // Buzón público de sugerencias: aislado de los flujos de pago.
   if (req.method === "POST" && requestPath === "/api/sugerencias") {
     if (isSuggestionRateLimited(req)) return send(res, 429, { error: "Para cuidar nuestro buzón, puedes enviar una sugerencia cada minuto, hasta 3 por hora y 5 al día. Gracias por tu comprensión." });
