@@ -305,11 +305,31 @@ jobs:
           else
             echo "::warning::Falta el secreto ANDROID_DEBUG_KEYSTORE_BASE64. Esta compilación usará una clave temporal y reinstalarla puede exigir desinstalar la versión anterior."
           fi
+      - name: Configurar caché de dependencias Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          cache-cleanup: on-success
       - name: Compilar APK Android
+        shell: bash
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          # Maven Central puede responder HTTP 429 cuando recibe demasiadas solicitudes.
+          # Reintentar con pausas crecientes y limitar el paralelismo evita fallos transitorios.
+          for attempt in 1 2 3 4; do
+            echo "Compilación Android: intento $attempt de 4"
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 25))
+              echo "La descarga de dependencias falló. Reintentando en $delay segundos..."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::No se pudo completar la compilación después de 4 intentos. Revisa disponibilidad de Maven Central."
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: pica-repartos-apk
