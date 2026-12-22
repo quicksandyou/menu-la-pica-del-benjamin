@@ -466,7 +466,29 @@ const server = http.createServer(async (req, res) => {
         finally{clearTimeout(timer)}
       }
       let nominatimQueue=Promise.resolve(),lastNominatimAt=0;
+      async function googleMapsCoordinates(raw){
+        if(!/^https?:\/\//i.test(raw))return null;
+        let candidate=raw;
+        const isGoogle=/google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(raw);
+        if(!isGoogle)return null;
+        try{
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+          try{const response=await fetch(raw,{redirect:"follow",headers:{"User-Agent":"Mozilla/5.0 (compatible; LaPicaDelBenjamin/1.0)","Accept":"text/html"},signal:controller.signal});candidate=response.url||raw;}
+          finally{clearTimeout(timer)}
+        }catch(error){if(error.name==="AbortError")throw new Error("El enlace corto de Google Maps tardó demasiado en resolverse. Intenta pegar el enlace completo.");}
+        const decoded=decodeURIComponent(candidate.replace(/&amp;/g,"&"));
+        const patterns=[
+          /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/i,
+          /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,
+          /[?&](?:q|query|destination|ll)=(-?\d{1,2}\.\d+)%2C?(-?\d{1,3}\.\d+)/i,
+          /[?&](?:q|query|destination|ll)=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/i
+        ];
+        for(const pattern of patterns){const m=decoded.match(pattern);if(m){const lat=Number(m[1]),lon=Number(m[2]);if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-56&&lat<=-17&&lon>=-76&&lon<=-66)return {lat,lon,label:"Destino Google Maps"};}}
+        return null;
+      }
       async function locate(address){
+        const mapsCoordinates=await googleMapsCoordinates(address);
+        if(mapsCoordinates)return mapsCoordinates;
         const coordinateMatch=address.match(/^(?:GPS:\s*)?(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)$/i);
         if(coordinateMatch){
           const lat=Number(coordinateMatch[1]),lon=Number(coordinateMatch[2]);
