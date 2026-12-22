@@ -254,6 +254,25 @@ jobs:
           }
           JAVA
           npx cap sync android
+          # Declarar permisos de ubicación en AndroidManifest para que Android
+          # muestre el diálogo de autorización al solicitar la ubicación.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'
+          ]
+          missing = [line for line in permissions if line.split('"')[1] not in xml]
+          if missing:
+              marker = '    <application'
+              if marker not in xml:
+                  raise SystemExit("No se encontró la etiqueta application en AndroidManifest.xml")
+              xml = xml.replace(marker, "\\n".join(missing) + "\\n" + marker, 1)
+              p.write_text(xml)
+          print(p.read_text())
+          PY
       - name: Aplicar fotografía como icono de la APK
         run: |
           node <<'NODE'
