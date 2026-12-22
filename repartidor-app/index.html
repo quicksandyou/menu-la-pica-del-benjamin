@@ -345,7 +345,7 @@ async function saveAndMaybeSharePdf(share){
 $('sharePdf').onclick=()=>saveAndMaybeSharePdf(true);$('savePdf').onclick=()=>saveAndMaybeSharePdf(false);
 $('shareSummary').onclick=async()=>{
  try{
-  const {list,consumptions,label}=await getReportSelection();
+  const {list,consumptions,moneyMovements,label}=await getReportSelection();
   const cash=list.filter(x=>x.paymentMethod==='Efectivo'||!x.paymentMethod).reduce((n,x)=>n+Number(x.cashReceived||0),0);
   const total=list.reduce((n,x)=>n+Number(x.fee||0),0),spent=consumptions.reduce((n,x)=>n+Number(x.amount||0),0);
   const balance=cash-total+spent;
