@@ -269,7 +269,7 @@ jobs:
               marker = '    <application'
               if marker not in xml:
                   raise SystemExit("No se encontró la etiqueta application en AndroidManifest.xml")
-              xml = xml.replace(marker, "\\n".join(missing) + "\\n" + marker, 1)
+              xml = xml.replace(marker, "\n".join(missing) + "\n" + marker, 1)
               p.write_text(xml)
           print(p.read_text())
           PY
