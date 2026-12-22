@@ -42,7 +42,7 @@ jobs:
             "android": { "allowMixedContent": false }
           }
           EOF
-          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 sharp exceljs jspdf
+          npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7 @capacitor/geolocation@^7 sharp exceljs jspdf
           cp node_modules/exceljs/dist/exceljs.min.js www/exceljs.min.js
           cp node_modules/jspdf/dist/jspdf.umd.min.js www/jspdf.umd.min.js
           npx cap add android
