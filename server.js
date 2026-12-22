@@ -467,7 +467,7 @@ const server = http.createServer(async (req, res) => {
       }
       let nominatimQueue=Promise.resolve(),lastNominatimAt=0;
       async function locate(address){
-        const coordinateMatch=address.match(/^(?:GPS:\\s*)?(-?\\d{1,2}(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d{1,3}(?:\\.\\d+)?)$/i);
+        const coordinateMatch=address.match(/^(?:GPS:\s*)?(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)$/i);
         if(coordinateMatch){
           const lat=Number(coordinateMatch[1]),lon=Number(coordinateMatch[2]);
           if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-56&&lat<=-17&&lon>=-76&&lon<=-66)return {lat,lon,label:"Ubicación actual (GPS)"};
