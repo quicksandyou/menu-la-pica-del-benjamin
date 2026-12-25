@@ -144,14 +144,6 @@ th{color:#ffc13a;background:#24252b}
   </div>
   <div class="fare-breakdown"><strong>¿Cómo se calculó?</strong><div id="fareBreakdown" class="small"></div></div>
   <div class="fare-ai"><strong>🤖 Orientación de IA</strong><p id="fareAdvice" class="small">La IA analizará la estimación y explicará el precio recomendado.</p></div>
-  <div class="fare-breakdown" id="marketComparison">
-   <strong>🚕 Comparar con Uber y DiDi</strong>
-   <p class="small">Ingresa el precio que muestran sus aplicaciones para este mismo origen y destino. Las plataformas cambian sus tarifas según hora, demanda y tráfico; Picá Repartos no recibe sus cotizaciones en vivo.</p>
-   <label for="uberQuote">Cotización Uber ($)</label><input id="uberQuote" type="number" min="0" inputmode="numeric" placeholder="Ingresa el precio mostrado por Uber">
-   <label for="didiQuote">Cotización DiDi ($)</label><input id="didiQuote" type="number" min="0" inputmode="numeric" placeholder="Ingresa el precio mostrado por DiDi">
-   <button id="compareMarketPrices" type="button" class="secondary">Comparar precios y ganancias</button>
-   <div id="marketComparisonResult" class="small" aria-live="polite"></div>
-  </div>
   <div class="fare-breakdown">
    <strong>⛽ Costo real de tu automóvil</strong>
    <p class="small">Valores editables. Se calcula el combustible considerando ida y regreso.</p>
@@ -355,7 +347,7 @@ $('calculateFare').onclick=async()=>{
   $('fareMinimum').textContent=money(data.minimum_clp);$('fareRecommended').textContent=money(data.recommended_clp);$('fareUpper').textContent=money(data.upper_reference_clp);
   $('fareBreakdown').textContent='Base de servicio: '+money(data.breakdown.base_clp)+'. Operación estimada de moto (considera retorno): '+money(data.breakdown.vehicle_round_trip_clp)+'. Tiempo del conductor: '+money(data.breakdown.driver_time_clp)+'.';
   $('fareAdvice').textContent=data.ai_advice||'La tarifa se estimó con distancia vial, tiempo y costos operativos. La explicación de ChatGPT se activará al configurar OPENAI_API_KEY en Render.';
-  $('fareMessage').textContent=data.notice||'Estimación lista. Confirma el precio con el local antes de aceptar.';$('fareResult').hidden=false;updateFareProfit();$('marketComparisonResult').textContent='Ingresa las cotizaciones de Uber y DiDi para compararlas con esta ruta.';
+  $('fareMessage').textContent=data.notice||'Estimación lista. Confirma el precio con el local antes de aceptar.';$('fareResult').hidden=false;updateFareProfit();
  }catch(e){$('fareMessage').textContent=e.name==='AbortError'?'El cálculo tardó más de 30 segundos. Inténtalo otra vez.':(e.message||'No se pudo calcular la tarifa. Revisa tu conexión e inténtalo nuevamente.') }
  finally{btn.disabled=false;btn.textContent='✨ Calcular precio justo'}
 };
@@ -367,17 +359,6 @@ function updateFareProfit(){
  const net=Math.round(Number(estimate.recommended_clp)-fuelCost);
  $('vehicleProfitResult').textContent='Ida y regreso: '+roundTripKm.toFixed(1)+' km. Bencina estimada: '+money(fuelCost)+'. Ganancia después de combustible: '+money(net)+'. No incluye mantención, neumáticos, depreciación ni tiempo.';
 }
-$('compareMarketPrices').onclick=()=>{
- const estimate=window.lastFareEstimate;if(!estimate)return;
- const fuelPrice=Math.max(0,Number($('fuelPrice').value)||0),efficiency=Math.max(1,Number($('vehicleKmPerLiter').value)||15);
- const fuelCost=Math.round((Number(estimate.distance_km)*2/efficiency)*fuelPrice);
- const ours=Number(estimate.recommended_clp);
- const lines=['Picá Repartos: '+money(ours)+' (ganancia tras bencina: '+money(ours-fuelCost)+')'];
- for(const [name,id] of [['Uber','uberQuote'],['DiDi','didiQuote']]){
-  const q=Number($(id).value);if(q>0)lines.push(name+': '+money(q)+' (diferencia frente a Picá: '+(ours-q>=0?'+':'')+money(ours-q)+')');
- }
- $('marketComparisonResult').textContent=lines.join(' · ')+' . La comparación es referencial: verifica que las cotizaciones sean del mismo recorrido y momento.';
-};
 $('fuelPrice').addEventListener('input',updateFareProfit);
 $('vehicleKmPerLiter').addEventListener('input',updateFareProfit);
 $('openFareRouteMaps').onclick=()=>{const origin=$('fareOrigin').value.trim(),destination=$('fareDestination').value.trim(),locality=$('fareLocality').value.trim()||'Linares';if(!destination){$('fareMessage').textContent='Ingresa primero el destino para abrir la ruta.';return;}const params=new URLSearchParams({api:'1',destination:destination+', '+locality+', Chile',travelmode:'driving'});if(origin)params.set('origin',origin);const url='https://www.google.com/maps/dir/?'+params.toString();if(window.AndroidDownload?.openUrl){const result=window.AndroidDownload.openUrl(url);if(String(result).startsWith('ERROR:'))window.open(url,'_blank');}else{window.open(url,'_blank');}};
