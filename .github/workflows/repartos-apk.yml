@@ -230,6 +230,34 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public String shareText(String message) {
+                      try {
+                          Intent intent = new Intent(Intent.ACTION_SEND);
+                          intent.setType("text/plain");
+                          intent.putExtra(Intent.EXTRA_TEXT, message);
+                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Enviar resumen mensual")));
+                          return "OK";
+                      } catch (Exception error) { return "ERROR:" + error.getMessage(); }
+                  }
+
+                  @JavascriptInterface
+                  public String shareFileWithMime(String uriText, String fileName, String mimeType) {
+                      try {
+                          Uri uri = Uri.parse(uriText);
+                          Intent intent = new Intent(Intent.ACTION_SEND);
+                          intent.setType(mimeType);
+                          intent.putExtra(Intent.EXTRA_STREAM, uri);
+                          intent.putExtra(Intent.EXTRA_SUBJECT, "Informe mensual de gastos - La Picá del Benjamín");
+                          intent.putExtra(Intent.EXTRA_TEXT, "Adjunto el informe mensual de gastos para revisión.");
+                          intent.setClipData(ClipData.newUri(getContentResolver(), fileName, uri));
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                          runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Compartir informe mensual")));
+                          return "OK";
+                      } catch (Exception error) { return "ERROR:" + error.getMessage(); }
+                  }
+
+                  @JavascriptInterface
                   public String openFile(String uriText) {
                       try {
                           Uri uri = Uri.parse(uriText);
