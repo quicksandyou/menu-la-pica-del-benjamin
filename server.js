@@ -786,7 +786,7 @@ La Picá del Benjamín`,
     if (!dbPool) return send(res,503,{error:"Base de datos no disponible."});
     if (isRateLimited(req,30,60000)) return send(res,429,{error:"Actualizaciones demasiado frecuentes."});
     try {
-      const id=requestPath.split("/")[3],bearer=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"").trim();
+      const id=requestPath.split("/")[3],bearer=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"").trim();
       if(!/^[0-9a-f-]{36}$/i.test(id)||!bearer)return send(res,401,{error:"Autorización de seguimiento inválida."});
       const hash=createHash("sha256").update(bearer).digest("hex"),found=await dbPool.query("SELECT id,status FROM delivery_tracking WHERE id=$1 AND driver_token_hash=$2 AND expires_at>NOW()",[id,hash]);
       if(!found.rowCount)return send(res,404,{error:"Seguimiento no encontrado o vencido."});
