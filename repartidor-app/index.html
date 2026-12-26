@@ -354,7 +354,7 @@ body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos se
  </div>
  <div class="settings-group">
   <h3>🔁 Próxima rotación</h3>
-  <p class="small">No se supondrá un ciclo automático sin confirmar su secuencia. Puedes cargar los siguientes calendarios semanales y se irán agregando a tu historial.</p>
+  <p class="small">La foto permite importar automáticamente los días visibles y sus espacios vacíos como libres. Para completar el resto del año se necesitan más semanas oficiales o una rotación confirmada; la aplicación no inventará turnos futuros.</p>
   <label for="nextShiftNote">Nota sobre tu próximo turno</label>
   <input id="nextShiftNote" placeholder="Ej.: Después del 204 libre, me corresponde 98">
  </div>
@@ -970,21 +970,57 @@ document.getElementById('saveShiftSchedule').addEventListener('click',()=>{
  localStorage.setItem(SHIFT_STORE_KEY,JSON.stringify(personalShifts));document.getElementById('calendarExportStatus').textContent='Guardados '+shiftDraft.length+' días en este teléfono.';renderShiftDraft();
 });
 document.getElementById('clearShiftSchedule').addEventListener('click',()=>{shiftDraft=[];renderShiftDraft()});
+function normalizeShiftText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9-]/g,'')}
+function parseShiftPhotoWords(words){
+ const codes=Object.keys(SHIFT_CODES);
+ const dates=[];
+ for(const w of words){
+  const t=String(w.text||'').replace(/[OQ]/g,'0').replace(/[Il|]/g,'1').replace(/[^\d-]/g,'');
+  const m=t.match(/(\d{1,2})-(\d{1,2})-(20\d{2})/);
+  if(m){const d=String(m[1]).padStart(2,'0'),mo=String(m[2]).padStart(2,'0'),y=m[3];dates.push({date:y+'-'+mo+'-'+d,x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2})}
+ }
+ const byDateX=[];dates.sort((a,b)=>a.x-b.x).forEach(d=>{let c=byDateX.find(x=>Math.abs(x.x-d.x)<28);if(!c)byDateX.push(c={x:d.x,items:[]});c.items.push(d)});
+ const cols=byDateX.map(c=>({x:c.x,date:c.items.sort((a,b)=>a.y-b.y)[0].date})).sort((a,b)=>a.x-b.x);
+ if(cols.length<7)throw new Error('No pude reconocer las siete fechas de la tabla. Usa una captura donde se vea completa la fila de fechas.');
+ const nameTokens=(document.getElementById('shiftEmployeeName').value||'').split(/\s+/).map(normalizeShiftText).filter(Boolean);
+ if(!nameTokens.length)throw new Error('Escribe el nombre de la persona que quieres identificar.');
+ const normalized=words.map(w=>({...w,n:normalizeShiftText(w.text),cy:(w.bbox.y0+w.bbox.y1)/2,cx:(w.bbox.x0+w.bbox.x1)/2}));
+ const nameHits=normalized.filter(w=>nameTokens.some(n=>w.n===n||w.n.includes(n)||n.includes(w.n)));
+ const hitNames=new Set(nameHits.map(w=>nameTokens.find(n=>w.n.includes(n)||n.includes(w.n))).filter(Boolean));
+ if(hitNames.size<Math.min(2,nameTokens.length))throw new Error('No encontré con suficiente seguridad el nombre "'+document.getElementById('shiftEmployeeName').value+'" en la tabla.');
+ const nameY=Math.min(...nameHits.map(w=>w.cy));
+ const rowNext=normalized.filter(w=>w.cy>nameY+15&&/^(CAMILA|FELIPE|CARLOS|NICOLAS|NICOLÁS|[A-Z]{4,})$/.test(w.n)&&!codes.includes(w.n));
+ const nextY=rowNext.length?Math.min(...rowNext.map(w=>w.cy)):nameY+100;
+ const rowTop=Math.max(0,nameY-10),rowBottom=nextY-4;
+ const rowWords=normalized.filter(w=>w.cy>=rowTop&&w.cy<=rowBottom);
+ const found=[];
+ cols.slice(0,7).forEach((col,i)=>{
+  const cellWords=rowWords.filter(w=>Math.abs(w.cx-col.x)<Math.max(22,(cols[i+1]?.x-col.x||cols[i].x-cols[i-1]?.x||70)*.46));
+  const text=cellWords.map(w=>w.n).join(' ');
+  let code=codes.find(c=>new RegExp('(^|[^0-9])'+c+'([^0-9]|$)').test(text));
+  if(!code&&/\bLIBRE\b/.test(text))code='LIBRE';
+  if(!code)code='LIBRE';
+  found.push({date:col.date,code});
+ });
+ return found;
+}
 document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
  const file=document.getElementById('shiftPhoto').files?.[0],status=document.getElementById('shiftOcrStatus'),out=document.getElementById('shiftOcrText');
  if(!file){status.textContent='Primero selecciona la foto del calendario.';return}
- status.textContent='Preparando lectura de imagen…';
+ status.textContent='Preparando lectura inteligente de la tabla…';
  try{
   if(!window.Tesseract){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector OCR. Revisa tu conexión.'));document.head.appendChild(sc)})}
-  status.textContent='Leyendo texto de la imagen. Puede tardar un poco…';
-  const result=await window.Tesseract.recognize(file,'spa+eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='Leyendo calendario: '+Math.round((m.progress||0)*100)+'%'}});
-  const text=result.data.text||'';out.value=text;status.textContent='Lectura terminada. Revisa el texto y registra las fechas y códigos en la tabla antes de guardarlos.';
-  const name=document.getElementById('shiftEmployeeName').value.toLowerCase().split(/\s+/).filter(Boolean);
-  const match=name.length&&name.every(n=>text.toLowerCase().includes(n));
-  if(!match)status.textContent+=' No pude confirmar tu nombre completo automáticamente; comprueba que sea tu fila.';
-  const found=[...new Set((text.match(/\b(?:5|98|18|86|117|14|204|293|294)\b/g)||[]))];
-  if(found.length)status.textContent+=' Códigos detectados: '+found.join(', ')+'. Selecciona cada fecha manualmente para evitar asignaciones incorrectas.';
- }catch(e){status.textContent='No se pudo leer la imagen: '+(e.message||String(e))+' Puedes escribir los datos manualmente.'}
+  status.textContent='Leyendo nombres, fechas y celdas de la imagen…';
+  const result=await window.Tesseract.recognize(file,'spa+eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='Analizando calendario: '+Math.round((m.progress||0)*100)+'%'}});
+  out.value=result.data.text||'';
+  const parsed=parseShiftPhotoWords(result.data.words||[]);
+  shiftDraft=parsed.map(e=>shiftEventFor(e.date,e.code));
+  shiftDraft.sort((a,b)=>a.date.localeCompare(b.date));renderShiftDraft();
+  const work=shiftDraft.filter(x=>x.code!=='LIBRE').length,free=shiftDraft.length-work;
+  status.textContent='¡Calendario leído! Identifiqué '+shiftDraft.length+' días de '+document.getElementById('shiftEmployeeName').value+': '+work+' turnos y '+free+' días libres. Revisa las fechas y códigos detectados; después guarda y exporta a Google Calendar.';
+  const first=shiftDraft[0];if(first)document.getElementById('shiftDate').value=first.date;
+  if(first)document.getElementById('shiftCode').value=first.code;
+ }catch(e){status.textContent='No pude completar la lectura automática: '+(e.message||String(e))+' Prueba con una imagen nítida donde aparezca completa la fila de tu nombre y las siete fechas.'}
 });
 function toIcsDate(date,time){
  const [y,m,d]=date.split('-').map(Number),[hh,mm]=(time||'00:00').split(':').map(Number);
