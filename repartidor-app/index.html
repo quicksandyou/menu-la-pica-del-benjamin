@@ -762,7 +762,8 @@ function playModuleSound(kind){
 document.getElementById('soundToggle').addEventListener('click',()=>{moduleSoundsEnabled=!moduleSoundsEnabled;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
 syncSoundButton();
 document.addEventListener('click',event=>{const button=event.target.closest('[data-screen]');if(!button)return;const target=button.dataset.screen;if(['cuaderno','consumos','caja','gastos'].includes(target))playModuleSound(target);else playModuleSound('quick')},true);
-\nconst enterButton=document.getElementById('enterApp');
+
+const enterButton=document.getElementById('enterApp');
 function enterMainApplication(event){if(event){event.preventDefault();event.stopPropagation()}const welcome=document.getElementById('welcomeScreen'),main=document.getElementById('appMain');if(!welcome||!main)return;welcome.hidden=true;welcome.style.display='none';main.hidden=false;main.style.display='block';window.scrollTo(0,0);refreshWelcomeWeather();try{Promise.resolve(requestLocationPermission()).catch(error=>{const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. Puedes activar la ubicación cuando se solicite: '+(error?.message||String(error))})}catch(error){const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. La ubicación se puede activar después.'}}
 enterButton.addEventListener('click',enterMainApplication,{capture:true});
 document.getElementById('weatherRefresh').addEventListener('click',refreshWelcomeWeather);
