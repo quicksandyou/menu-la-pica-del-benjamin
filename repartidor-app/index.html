@@ -136,10 +136,10 @@ th{color:#ffc13a;background:#24252b}
 </style></head><body>
 <section id="welcomeScreen" class="welcome-screen" aria-label="Bienvenida a Picá Repartos">
  <div class="welcome-card welcome-brand-card">
-  <div class="welcome-food-art" aria-hidden="true"><span class="food-sushi">🍣</span><span class="food-burger">🍔</span><div class="brand-mark">☁</div><div class="brand-scooter">🛵</div></div>
+  <div class="welcome-food-art" aria-hidden="true"><span class="food-sushi">🍣</span><span class="food-burger">🍔</span><div class="brand-mark">☁</div><div class="brand-scooter">🚘</div></div>
   <div class="welcome-brand-name">La Picá del<br><strong>Benjamín</strong></div>
   <p class="welcome-subtitle">CONTROL DE REPARTOS<br>Y GESTIÓN DEL NEGOCIO</p>
-  <div class="welcome-features"><span>🛵<b>Repartos</b></span><span>📈<b>Finanzas</b></span><span>🛒<b>Compras</b></span><span>📋<b>Informes</b></span></div>
+  <div class="welcome-features"><span>🚘<b>Repartos</b></span><span>📈<b>Finanzas</b></span><span>🛒<b>Compras</b></span><span>📋<b>Informes</b></span></div>
   <p class="welcome-motto">Tu trabajo, tus cuentas y tu negocio<br>en un solo lugar.</p>
   <button id="enterApp" class="welcome-enter" type="button">▶ Ingresar a la aplicación</button>
   <div class="welcome-location">📍 Linares · Chile</div>
@@ -153,7 +153,7 @@ th{color:#ffc13a;background:#24252b}
   <div id="connection" class="status">Verificando conexión…</div>
  </header>
  <section class="dashboard-modules" aria-label="Módulos principales">
-  <button class="dashboard-tile tile-delivery" type="button" data-screen="cuaderno"><span class="tile-art">🛵</span><strong>Repartos</strong><small>Carreras, tarifas, jornadas e informes</small><span class="tile-arrow">→</span></button>
+  <button class="dashboard-tile tile-delivery" type="button" data-screen="cuaderno"><span class="tile-art">🚘</span><strong>Repartos</strong><small>Carreras, tarifas, jornadas e informes</small><span class="tile-arrow">→</span></button>
   <button class="dashboard-tile tile-consumption" type="button" data-screen="consumos"><span class="tile-art">🍔</span><strong>Consumos</strong><small>Control de consumos personales y del local</small><span class="tile-arrow">→</span></button>
   <button class="dashboard-tile tile-purchases" type="button" data-screen="caja"><span class="tile-art">🛒</span><strong>Caja de compras</strong><small>Dinero recibido, compras y rendiciones</small><span class="tile-arrow">→</span></button>
   <button class="dashboard-tile tile-finance" type="button" data-screen="gastos"><span class="tile-art">🏡</span><strong>Mis finanzas</strong><small>Ingresos, gastos, deudas, ahorros y metas</small><span class="tile-arrow">→</span></button>
@@ -171,7 +171,7 @@ th{color:#ffc13a;background:#24252b}
  </section>
  <button type="button" class="drive-status-card" id="homeDriveButton"><span class="drive-check">☁</span><span><strong>Respaldo y sincronización</strong><small id="homeDriveStatus">Google Drive · Revisar estado</small></span><b>›</b></button>
  <nav class="bottom-nav" aria-label="Navegación principal">
-  <button type="button" class="bottom-nav-active" data-home="true">⌂<span>Inicio</span></button><button type="button" data-screen="cuaderno">🛵<span>Repartos</span></button><button type="button" data-screen="gastos">📈<span>Finanzas</span></button><button type="button" data-screen="historial">▦<span>Historial</span></button><button type="button" id="settingsQuick">⚙<span>Ajustes</span></button>
+  <button type="button" class="bottom-nav-active" data-home="true">⌂<span>Inicio</span></button><button type="button" data-screen="cuaderno">🚘<span>Repartos</span></button><button type="button" data-screen="gastos">📈<span>Finanzas</span></button><button type="button" data-screen="historial">▦<span>Historial</span></button><button type="button" id="settingsQuick">⚙<span>Ajustes</span></button>
  </nav>
 <section class="card screen" id="cuaderno" hidden><div class="shift-panel"><h2 style="margin:0 0 6px">🕒 Jornada de trabajo</h2><div id="shiftStatus" class="shift-status">No hay una jornada iniciada</div><div id="shiftMeta" class="shift-meta">Inicia tu turno para comenzar desde el pedido #1. Puedes trabajar después de medianoche sin mezclar jornadas.</div><div class="shift-history" style="margin-top:12px"><h3>☁️ Respaldo seguro en Google Drive</h3><div id="driveStatus" class="status">Aún no has conectado una carpeta de respaldo.</div><div class="actions"><button id="connectDrive" type="button">Conectar Google Drive</button><button id="backupDrive" type="button" class="secondary">Respaldar ahora</button><button id="restoreDrive" type="button" class="secondary">Recuperar respaldo</button></div><div class="small">Al conectar una carpeta, se guardará automáticamente una copia de carreras, consumos, jornadas y direcciones cada vez que cambien los datos y haya internet.</div></div><div class="shift-actions"><button id="startShift" type="button">▶ Iniciar jornada</button><button id="closeShift" type="button" class="danger" disabled>Cerrar jornada</button></div></div><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" placeholder="Ej.: Freire 450" autocomplete="street-address">
