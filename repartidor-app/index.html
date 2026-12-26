@@ -171,6 +171,13 @@ body[data-ui-theme="restaurante"]{background:#1c100b!important;color:#fff0db!imp
 body[data-ui-theme="restaurante"] .dashboard-header,body[data-ui-theme="restaurante"] .card{background:linear-gradient(145deg,#422516,#21150f)!important;border-color:#b76a2b!important}
 body[data-ui-theme="restaurante"] .dashboard-tile{filter:saturate(1.15);box-shadow:0 10px 24px #0008!important}
 body[data-ui-theme="gamer"] .dashboard-tile{box-shadow:0 0 18px #19baff44,0 10px 26px #0008!important}
+
+#turnos .settings-group{padding:16px;margin:14px 0;border:1px solid #46515e;border-radius:16px;background:#171d26}
+#turnos input,#turnos select,#turnos textarea{width:100%;box-sizing:border-box;margin:6px 0 12px;padding:12px;border-radius:10px;border:1px solid #59616d;background:#0e131b;color:inherit;font:inherit}
+#turnos .table-wrap table{width:100%;border-collapse:collapse}#turnos .table-wrap td,#turnos .table-wrap th{padding:8px;border-bottom:1px solid #555;text-align:left}
+#turnos .shift-remove{padding:5px 9px;background:#7f1d1d;color:white;border:0;border-radius:8px}
+body[data-ui-theme="claro"] #turnos .settings-group{background:#fff;color:#182333;border-color:#cbd5e1}
+body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos select,body[data-ui-theme="claro"] #turnos textarea{background:#f8fafc;color:#182333;border-color:#cbd5e1}
 </style></head><body>
 <section id="welcomeScreen" class="welcome-screen" aria-label="Bienvenida a Picá Repartos">
  <div class="welcome-card welcome-brand-card">
@@ -195,6 +202,7 @@ body[data-ui-theme="gamer"] .dashboard-tile{box-shadow:0 0 18px #19baff44,0 10px
   <button class="dashboard-tile tile-consumption" type="button" data-screen="consumos"><span class="tile-art">🍔</span><strong>Consumos</strong><small>Control de consumos personales y del local</small><span class="tile-arrow">→</span></button>
   <button class="dashboard-tile tile-purchases" type="button" data-screen="caja"><span class="tile-art">🛒</span><strong>Caja de compras</strong><small>Dinero recibido, compras y rendiciones</small><span class="tile-arrow">→</span></button>
   <button class="dashboard-tile tile-finance" type="button" data-screen="gastos"><span class="tile-art">🏡</span><strong>Mis finanzas</strong><small>Ingresos, gastos, deudas, ahorros y metas</small><span class="tile-arrow">→</span></button>
+  <button class="dashboard-tile" type="button" data-screen="turnos" style="background:linear-gradient(145deg,#075985,#0e7490);color:white"><span class="tile-art">📅</span><strong>Mis turnos</strong><small>Calendario inteligente y Google Calendar</small><span class="tile-arrow">→</span></button>
  </section>
  <section class="dashboard-tools">
   <div class="dashboard-tools-heading"><span>⚡</span><div><strong>Accesos rápidos</strong><small>Herramientas de tu jornada</small></div></div>
@@ -312,6 +320,45 @@ body[data-ui-theme="gamer"] .dashboard-tile{box-shadow:0 0 18px #19baff44,0 10px
   <p class="small">El volumen controla los efectos de la aplicación. El volumen general del teléfono sigue dependiendo de Android.</p>
  </div>
  <div class="settings-group"><h3>📲 Descargar aplicación</h3><p class="small">Abre la última versión publicada de Picá Repartos para descargar el APK Android.</p><button type="button" id="downloadLatestApk" class="settings-download">⬇️ Descargar última APK</button><div id="downloadApkStatus" class="status">Se abrirá la página oficial de versiones de GitHub.</div></div>
+</section>
+<section class="card screen" id="turnos" hidden>
+ <h2>📅 Calendario inteligente de turnos</h2>
+ <p class="muted">Sube una captura o fotografía del calendario de tu área. La lectura se procesa en el teléfono; revisa y confirma los turnos antes de guardarlos.</p>
+ <div class="settings-group">
+  <h3>1. Tu identificación</h3>
+  <label for="shiftEmployeeName">Nombre que aparece en el calendario</label>
+  <input id="shiftEmployeeName" value="Maximo Palma Muñoz" autocomplete="name">
+  <label for="shiftPhoto" style="margin-top:12px">2. Foto del calendario</label>
+  <input id="shiftPhoto" type="file" accept="image/*" capture="environment">
+  <div class="actions"><button type="button" id="readShiftPhoto">🔎 Leer calendario de la foto</button></div>
+  <div id="shiftOcrStatus" class="status" aria-live="polite">Selecciona una imagen para comenzar.</div>
+  <label for="shiftOcrText">Texto reconocido (puedes corregirlo)</label>
+  <textarea id="shiftOcrText" rows="6" placeholder="Aquí aparecerá el texto leído desde la imagen…"></textarea>
+ </div>
+ <div class="settings-group">
+  <h3>3. Revisar y agregar tus turnos</h3>
+  <p class="small">La lectura automática ayuda a identificar códigos y fechas, pero no siempre interpreta correctamente las celdas coloreadas. Confirma cada fecha y horario antes de guardarlo.</p>
+  <div class="grid">
+   <div><label for="shiftDate">Fecha</label><input id="shiftDate" type="date"></div>
+   <div><label for="shiftCode">Código</label><select id="shiftCode"><option value="5">5 · Día 08:30–18:00</option><option value="98">98 · Día 07:00–16:00</option><option value="18">18 · Día 07:00–15:00</option><option value="86">86 · Tarde 14:00–24:00</option><option value="117">117 · Tarde 15:00–24:00</option><option value="14">14 · Noche 00:00–08:00</option><option value="204" selected>204 · Noche 00:00–09:00</option><option value="293">293 · Domingo 12:00–24:00</option><option value="294">294 · Domingo 00:00–12:00</option><option value="LIBRE">Libre</option></select></div>
+  </div>
+  <button type="button" id="addShiftDay">➕ Agregar día al calendario</button>
+  <div id="shiftScheduleList" class="table-wrap" style="margin-top:12px">Todavía no hay turnos guardados.</div>
+  <div class="actions"><button type="button" id="saveShiftSchedule">💾 Guardar mis turnos</button><button type="button" class="secondary" id="clearShiftSchedule">Vaciar lista</button></div>
+ </div>
+ <div class="settings-group">
+  <h3>4. Google Calendar</h3>
+  <p class="small">Exporta tus turnos como archivo de calendario (.ics), compatible con Google Calendar. También podrás abrir Google Calendar para importar el archivo y sincronizarlo con tu cuenta.</p>
+  <div class="actions"><button type="button" id="exportShiftCalendar">📆 Exportar turnos a calendario</button><button type="button" class="secondary" id="openGoogleCalendar">Abrir Google Calendar</button></div>
+  <div id="calendarExportStatus" class="status" aria-live="polite">Los turnos se guardan primero en este teléfono.</div>
+ </div>
+ <div class="settings-group">
+  <h3>🔁 Próxima rotación</h3>
+  <p class="small">No se supondrá un ciclo automático sin confirmar su secuencia. Puedes cargar los siguientes calendarios semanales y se irán agregando a tu historial.</p>
+  <label for="nextShiftNote">Nota sobre tu próximo turno</label>
+  <input id="nextShiftNote" placeholder="Ej.: Después del 204 libre, me corresponde 98">
+ </div>
+</section>
 </section>
 </main>
 <script src="./exceljs.min.js"></script><script src="./jspdf.umd.min.js"></script><script>
@@ -892,6 +939,74 @@ soundSlider.addEventListener('input',()=>{moduleSoundVolume=Number(soundSlider.v
 soundEnabled.addEventListener('change',()=>{moduleSoundsEnabled=soundEnabled.checked;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
 document.querySelectorAll('[data-test-sound]').forEach(b=>b.addEventListener('click',()=>{if(!moduleSoundsEnabled){moduleSoundsEnabled=true;localStorage.setItem(SOUND_PREF_KEY,'on');syncSoundButton();syncSoundSettings()}playModuleSound(b.dataset.testSound)}));
 document.getElementById('downloadLatestApk').addEventListener('click',()=>{const url='https://github.com/quicksandyou/menu-la-pica-del-benjamin/releases/download/repartidor-apk-latest/app-debug.apk';const status=document.getElementById('downloadApkStatus');if(window.AndroidDownload?.openUrl){const result=AndroidDownload.openUrl(url);status.textContent=String(result).startsWith('OK')?'Abriendo descarga de la última APK…':'No se pudo abrir el enlace. Intenta desde el navegador.'}else{window.open(url,'_blank','noopener');status.textContent='Abriendo descarga de la última APK…'}});
+
+/* Calendario inteligente de turnos: OCR local, revisión manual e importación ICS */
+const SHIFT_STORE_KEY='pica_turnos_personales_v1';
+const SHIFT_CODES={
+ '5':{name:'Día',start:'08:30',end:'18:00'},'98':{name:'Día',start:'07:00',end:'16:00'},'18':{name:'Día',start:'07:00',end:'15:00'},
+ '86':{name:'Tarde',start:'14:00',end:'24:00'},'117':{name:'Tarde',start:'15:00',end:'24:00'},'14':{name:'Noche',start:'00:00',end:'08:00'},
+ '204':{name:'Noche',start:'00:00',end:'09:00'},'293':{name:'Día domingo',start:'12:00',end:'24:00'},'294':{name:'Noche domingo',start:'00:00',end:'12:00'}
+};
+let personalShifts=JSON.parse(localStorage.getItem(SHIFT_STORE_KEY)||'[]');
+let shiftDraft=[];
+function shiftDateLabel(value){if(!value)return'';return new Date(value+'T12:00:00').toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function shiftEventFor(date,code){
+ const info=SHIFT_CODES[code];return {id:'shift-'+date+'-'+code,date,code:String(code),name:info?.name||'Libre',start:info?.start||'',end:info?.end||'',employee:document.getElementById('shiftEmployeeName').value.trim()||'Mi turno'};
+}
+function renderShiftDraft(){
+ const box=document.getElementById('shiftScheduleList');if(!shiftDraft.length){box.textContent='Todavía no hay turnos en la lista.';return}
+ box.innerHTML='<table><thead><tr><th>Fecha</th><th>Turno</th><th>Horario</th><th></th></tr></thead><tbody>'+shiftDraft.map((e,i)=>'<tr><td>'+shiftDateLabel(e.date)+'</td><td><b>'+e.code+'</b> · '+e.name+'</td><td>'+(e.start||'Libre')+(e.end?'–'+e.end:'')+'</td><td><button type="button" class="shift-remove" data-remove-shift="'+i+'">×</button></td></tr>').join('')+'</tbody></table>';
+ box.querySelectorAll('[data-remove-shift]').forEach(b=>b.addEventListener('click',()=>{shiftDraft.splice(Number(b.dataset.removeShift),1);renderShiftDraft()}));
+}
+document.getElementById('addShiftDay').addEventListener('click',()=>{
+ const date=document.getElementById('shiftDate').value,code=document.getElementById('shiftCode').value;
+ if(!date){document.getElementById('shiftOcrStatus').textContent='Selecciona la fecha del turno.';return}
+ const event=shiftEventFor(date,code);const index=shiftDraft.findIndex(x=>x.date===date);if(index>=0)shiftDraft[index]=event;else shiftDraft.push(event);
+ shiftDraft.sort((a,b)=>a.date.localeCompare(b.date));renderShiftDraft();document.getElementById('shiftOcrStatus').textContent='Día agregado. Revisa la lista antes de guardarla.';
+});
+document.getElementById('saveShiftSchedule').addEventListener('click',()=>{
+ if(!shiftDraft.length){document.getElementById('calendarExportStatus').textContent='Agrega al menos un día antes de guardar.';return}
+ const byDate=new Map(personalShifts.map(x=>[x.date,x]));shiftDraft.forEach(x=>byDate.set(x.date,x));personalShifts=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+ localStorage.setItem(SHIFT_STORE_KEY,JSON.stringify(personalShifts));document.getElementById('calendarExportStatus').textContent='Guardados '+shiftDraft.length+' días en este teléfono.';renderShiftDraft();
+});
+document.getElementById('clearShiftSchedule').addEventListener('click',()=>{shiftDraft=[];renderShiftDraft()});
+document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
+ const file=document.getElementById('shiftPhoto').files?.[0],status=document.getElementById('shiftOcrStatus'),out=document.getElementById('shiftOcrText');
+ if(!file){status.textContent='Primero selecciona la foto del calendario.';return}
+ status.textContent='Preparando lectura de imagen…';
+ try{
+  if(!window.Tesseract){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('No se pudo cargar el lector OCR. Revisa tu conexión.'));document.head.appendChild(sc)})}
+  status.textContent='Leyendo texto de la imagen. Puede tardar un poco…';
+  const result=await window.Tesseract.recognize(file,'spa+eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='Leyendo calendario: '+Math.round((m.progress||0)*100)+'%'}});
+  const text=result.data.text||'';out.value=text;status.textContent='Lectura terminada. Revisa el texto y registra las fechas y códigos en la tabla antes de guardarlos.';
+  const name=document.getElementById('shiftEmployeeName').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const match=name.length&&name.every(n=>text.toLowerCase().includes(n));
+  if(!match)status.textContent+=' No pude confirmar tu nombre completo automáticamente; comprueba que sea tu fila.';
+  const found=[...new Set((text.match(/\b(?:5|98|18|86|117|14|204|293|294)\b/g)||[]))];
+  if(found.length)status.textContent+=' Códigos detectados: '+found.join(', ')+'. Selecciona cada fecha manualmente para evitar asignaciones incorrectas.';
+ }catch(e){status.textContent='No se pudo leer la imagen: '+(e.message||String(e))+' Puedes escribir los datos manualmente.'}
+});
+function toIcsDate(date,time){
+ const [y,m,d]=date.split('-').map(Number),[hh,mm]=(time||'00:00').split(':').map(Number);
+ const dt=new Date(y,m-1,d,hh,mm);return dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+String(dt.getDate()).padStart(2,'0')+'T'+String(dt.getHours()).padStart(2,'0')+String(dt.getMinutes()).padStart(2,'0')+'00';
+}
+function icsEscape(v){return String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
+function downloadShiftIcs(){
+ if(!personalShifts.length){document.getElementById('calendarExportStatus').textContent='Primero guarda tus turnos.';return}
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//La Pica del Benjamin//Calendario de Turnos//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+ personalShifts.forEach(e=>{
+  const start=e.start||'08:00',end=e.end||'08:15';
+  let endDate=e.date;if(e.end==='24:00'){const d=new Date(e.date+'T12:00:00');d.setDate(d.getDate()+1);endDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  const startAt=toIcsDate(e.date,start),endAt=e.end==='24:00'?toIcsDate(endDate,'00:00'):toIcsDate(e.date,end);
+  lines.push('BEGIN:VEVENT','UID:'+icsEscape(e.id)+'@lapicadelbenjamin.cl','DTSTAMP:'+toIcsDate(new Date().toISOString().slice(0,10),'12:00'),'DTSTART:'+startAt,'DTEND:'+endAt,'SUMMARY:'+icsEscape(e.code==='LIBRE'?'Día libre':('Turno '+e.code+' - '+e.name)),'DESCRIPTION:'+icsEscape('Calendario personal de '+e.employee+'. Código '+e.code+'. Verificar con el calendario oficial de la empresa.'),'END:VEVENT');
+ });
+ lines.push('END:VCALENDAR');
+ const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mis-turnos-pica-repartos.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ document.getElementById('calendarExportStatus').textContent='Archivo de calendario generado. En Google Calendar, usa Configuración → Importar y exportar → Importar archivo .ics.';
+}
+document.getElementById('exportShiftCalendar').addEventListener('click',downloadShiftIcs);
+document.getElementById('openGoogleCalendar').addEventListener('click',()=>{const url='https://calendar.google.com/calendar/u/0/r/settings/importexport';if(window.AndroidDownload?.openUrl)AndroidDownload.openUrl(url);else window.open(url,'_blank','noopener')});
+
 const enterButton=document.getElementById('enterApp');
 function enterMainApplication(event){if(event){event.preventDefault();event.stopPropagation()}const welcome=document.getElementById('welcomeScreen'),main=document.getElementById('appMain');if(!welcome||!main)return;welcome.hidden=true;welcome.style.display='none';main.hidden=false;main.style.display='block';window.scrollTo(0,0);refreshWelcomeWeather();try{Promise.resolve(requestLocationPermission()).catch(error=>{const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. Puedes activar la ubicación cuando se solicite: '+(error?.message||String(error))})}catch(error){const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. La ubicación se puede activar después.'}}
 enterButton.addEventListener('click',enterMainApplication,{capture:true});
