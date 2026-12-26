@@ -1004,6 +1004,19 @@ function parseShiftPhotoWords(words){
  });
  return found;
 }
+function addKnownRotationAfterPhoto(parsed){
+ const first=parsed.map(x=>x.date).sort()[0];
+ if(first!=='2026-12-28')return {added:0,note:''};
+ /* Fechas expresamente confirmadas por Maximo; no se inventa el resto del año. */
+ const known=[
+  ['2027-01-04','98'],['2027-01-05','LIBRE'],['2027-01-06','117'],['2027-01-07','LIBRE'],
+  ['2027-01-08','98'],['2027-01-09','18'],['2027-01-10','293'],['2027-01-11','117']
+ ];
+ const byDate=new Map(parsed.map(x=>[x.date,x]));
+ known.forEach(([date,code])=>byDate.set(date,{date,code}));
+ const merged=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+ return {events:merged,added:known.length,note:' Añadí también los turnos que confirmaste del 4 al 11 de enero.'};
+}
 document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
  const file=document.getElementById('shiftPhoto').files?.[0],status=document.getElementById('shiftOcrStatus'),out=document.getElementById('shiftOcrText');
  if(!file){status.textContent='Primero selecciona la foto del calendario.';return}
@@ -1014,10 +1027,12 @@ document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
   const result=await window.Tesseract.recognize(file,'spa+eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='Analizando calendario: '+Math.round((m.progress||0)*100)+'%'}});
   out.value=result.data.text||'';
   const parsed=parseShiftPhotoWords(result.data.words||[]);
-  shiftDraft=parsed.map(e=>shiftEventFor(e.date,e.code));
+  const rotation=addKnownRotationAfterPhoto(parsed);
+  const finalDays=rotation.events||parsed;
+  shiftDraft=finalDays.map(e=>shiftEventFor(e.date,e.code));
   shiftDraft.sort((a,b)=>a.date.localeCompare(b.date));renderShiftDraft();
   const work=shiftDraft.filter(x=>x.code!=='LIBRE').length,free=shiftDraft.length-work;
-  status.textContent='¡Calendario leído! Identifiqué '+shiftDraft.length+' días de '+document.getElementById('shiftEmployeeName').value+': '+work+' turnos y '+free+' días libres. Revisa las fechas y códigos detectados; después guarda y exporta a Google Calendar.';
+  status.textContent='¡Calendario leído! Identifiqué '+shiftDraft.length+' días de '+document.getElementById('shiftEmployeeName').value+': '+work+' turnos y '+free+' días libres.'+rotation.note+' Revisa la lista y pulsa Guardar para conservarlos.';
   const first=shiftDraft[0];if(first)document.getElementById('shiftDate').value=first.date;
   if(first)document.getElementById('shiftCode').value=first.code;
  }catch(e){status.textContent='No pude completar la lectura automática: '+(e.message||String(e))+' Prueba con una imagen nítida donde aparezca completa la fila de tu nombre y las siete fechas.'}
