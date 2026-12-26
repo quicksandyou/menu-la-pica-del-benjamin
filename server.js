@@ -145,6 +145,27 @@ async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_orders_delivery_status ON orders(delivery_status);
     CREATE INDEX IF NOT EXISTS idx_assignments_driver ON delivery_assignments(driver_id);
     CREATE INDEX IF NOT EXISTS idx_extra_runs_driver ON extra_runs(driver_id);
+    CREATE TABLE IF NOT EXISTS delivery_tracking (
+      id UUID PRIMARY KEY,
+      public_token_hash TEXT NOT NULL UNIQUE,
+      driver_token_hash TEXT NOT NULL,
+      order_number VARCHAR(40) NOT NULL,
+      delivery_address TEXT NOT NULL,
+      locality VARCHAR(80) NOT NULL DEFAULT 'Linares',
+      destination_latitude DOUBLE PRECISION,
+      destination_longitude DOUBLE PRECISION,
+      status VARCHAR(20) NOT NULL DEFAULT 'created' CHECK (status IN ('created','active','delivered','stopped','expired')),
+      last_latitude DOUBLE PRECISION,
+      last_longitude DOUBLE PRECISION,
+      accuracy_m DOUBLE PRECISION,
+      last_seen TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      started_at TIMESTAMPTZ,
+      expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '4 hours'),
+      ended_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS idx_delivery_tracking_expiry ON delivery_tracking(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_delivery_tracking_status ON delivery_tracking(status);
   `);
   await dbPool.query("DELETE FROM app_sessions WHERE expires_at < NOW()");
   const tempPassword = process.env.INITIAL_TEMP_PASSWORD;
@@ -740,6 +761,61 @@ La Picá del Benjamín`,
     } catch (error) { console.error("Password update error:",error.message); return send(res,400,{error:"No fue posible cambiar la contraseña."}); }
   }
 
+
+
+  // Seguimiento privado de entregas: el token público solo permite ver UN pedido;
+  // el token del repartidor se conserva en la APK y autoriza publicar GPS/detenerlo.
+  if (requestPath === "/seguimiento" && req.method === "GET") {
+    const page = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Seguimiento de entrega</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>body{margin:0;background:#0d1118;color:#fff;font-family:Arial,sans-serif}.wrap{max-width:720px;margin:auto;padding:18px}.card{background:#1b202a;border:1px solid #414957;border-radius:20px;padding:18px;margin:12px 0}.brand{color:#f6bd50;font-weight:900;letter-spacing:1px}h1{font-size:24px;margin:8px 0}#map{height:55vh;min-height:320px;border-radius:16px;overflow:hidden}.muted{color:#b9c0cb}.status{color:#83e2ad;font-weight:800}.notice{font-size:13px;color:#aeb6c2}</style></head><body><main class="wrap"><div class="brand">PANEL DE GESTIÓN · LA PICÁ DEL BENJAMÍN</div><section class="card"><h1>🚘 Sigue tu pedido</h1><div id="state" class="status">Consultando pedido…</div><p id="address" class="muted"></p><p id="updated" class="notice"></p></section><div id="map"></div><section class="card notice">La ubicación se muestra solo mientras el repartidor mantiene activo el seguimiento. Al entregar el pedido, el mapa dejará de actualizarse.</section></main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const token=new URLSearchParams(location.search).get('token');let map,marker,destination,routeLine;async function refresh(){if(!token){document.getElementById('state').textContent='Enlace inválido';return}try{const r=await fetch('/api/tracking/public/'+encodeURIComponent(token),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'No se pudo consultar el pedido');document.getElementById('address').textContent='Destino: '+d.address+', '+d.locality;const labels={created:'Pedido registrado. El repartidor aún no inicia el seguimiento.',active:'🟢 Tu pedido está en camino.',delivered:'✅ Pedido entregado. El seguimiento finalizó.',stopped:'El seguimiento fue detenido por el repartidor.',expired:'El enlace de seguimiento venció.'};document.getElementById('state').textContent=labels[d.status]||'Estado no disponible';document.getElementById('updated').textContent=d.last_seen?'Última actualización: '+new Date(d.last_seen).toLocaleTimeString('es-CL'):'Esperando la ubicación del repartidor';if(!window.L)return; if(!map){map=L.map('map').setView([-35.8466,-71.5931],14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)}if(d.destination_latitude&&d.destination_longitude){const p=[d.destination_latitude,d.destination_longitude];if(!destination)destination=L.marker(p).addTo(map).bindPopup('Destino de entrega');else destination.setLatLng(p)}if(d.last_latitude&&d.last_longitude){const p=[d.last_latitude,d.last_longitude];if(!marker)marker=L.marker(p).addTo(map).bindPopup('Repartidor');else marker.setLatLng(p);if(destination){const bounds=L.latLngBounds(p,[d.destination_latitude,d.destination_longitude]);map.fitBounds(bounds.pad(.2))}else map.setView(p,15)}}catch(e){document.getElementById('state').textContent=e.message}}refresh();setInterval(refresh,7000);</script></body></html>`;
+    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY"});return res.end(page);
+  }
+  if (requestPath === "/api/tracking/create" && req.method === "POST") {
+    if (!dbPool) return send(res,503,{error:"Base de datos no disponible."});
+    if (isRateLimited(req,10,60000)) return send(res,429,{error:"Demasiadas solicitudes. Espera un minuto."});
+    try {
+      const d=await readJson(req),address=String(d.address||"").trim().slice(0,500),locality=String(d.locality||"Linares").trim().slice(0,80),orderNumber=String(d.order_number||"").trim().slice(0,40);
+      const lat=d.destination_latitude==null?null:Number(d.destination_latitude),lon=d.destination_longitude==null?null:Number(d.destination_longitude);
+      if(address.length<4||!orderNumber||orderNumber.length>40)return send(res,400,{error:"Dirección o número de pedido inválido."});
+      if((lat!==null&&(!Number.isFinite(lat)||lat < -90||lat > 90))||(lon!==null&&(!Number.isFinite(lon)||lon < -180||lon > 180)))return send(res,400,{error:"Coordenadas de destino inválidas."});
+      const id=randomUUID(),publicToken=randomBytes(24).toString("hex"),driverToken=randomBytes(32).toString("hex");
+      await dbPool.query("INSERT INTO delivery_tracking(id,public_token_hash,driver_token_hash,order_number,delivery_address,locality,destination_latitude,destination_longitude) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[id,createHash("sha256").update(publicToken).digest("hex"),createHash("sha256").update(driverToken).digest("hex"),orderNumber,address,locality,lat,lon]);
+      return send(res,201,{ok:true,id,driver_token:driverToken,tracking_url:"https://menu-la-pica-del-benjamin-pago.onrender.com/seguimiento?token="+publicToken,expires_in_minutes:240});
+    } catch(error){console.error("Tracking create:",error.message);return send(res,500,{error:"No se pudo crear el seguimiento."});}
+  }
+  if (requestPath.startsWith("/api/tracking/") && req.method === "POST" && !requestPath.endsWith("/create")) {
+    if (!dbPool) return send(res,503,{error:"Base de datos no disponible."});
+    if (isRateLimited(req,30,60000)) return send(res,429,{error:"Actualizaciones demasiado frecuentes."});
+    try {
+      const id=requestPath.split("/")[3],bearer=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"").trim();
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!bearer)return send(res,401,{error:"Autorización de seguimiento inválida."});
+      const hash=createHash("sha256").update(bearer).digest("hex"),found=await dbPool.query("SELECT id,status FROM delivery_tracking WHERE id=$1 AND driver_token_hash=$2 AND expires_at>NOW()",[id,hash]);
+      if(!found.rowCount)return send(res,404,{error:"Seguimiento no encontrado o vencido."});
+      const d=await readJson(req);
+      if(d.action==="stop"||d.action==="delivered"){
+        const status=d.action==="delivered"?"delivered":"stopped";
+        await dbPool.query("UPDATE delivery_tracking SET status=$1,ended_at=NOW(),last_latitude=NULL,last_longitude=NULL,accuracy_m=NULL WHERE id=$2",[status,id]);
+        return send(res,200,{ok:true,status});
+      }
+      const lat=Number(d.latitude),lon=Number(d.longitude),accuracy=d.accuracy==null?null:Number(d.accuracy);
+      if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180)return send(res,400,{error:"Coordenadas GPS inválidas."});
+      if(found.rows[0].status!=="created"&&found.rows[0].status!=="active")return send(res,409,{error:"Este seguimiento ya fue cerrado."});
+      await dbPool.query("UPDATE delivery_tracking SET status='active',last_latitude=$1,last_longitude=$2,accuracy_m=$3,last_seen=NOW(),started_at=COALESCE(started_at,NOW()) WHERE id=$4",[lat,lon,Number.isFinite(accuracy)?accuracy:null,id]);
+      return send(res,200,{ok:true,status:"active"});
+    }catch(error){console.error("Tracking update:",error.message);return send(res,400,{error:"No se pudo actualizar la ubicación."});}
+  }
+  if (requestPath.startsWith("/api/tracking/public/") && req.method === "GET") {
+    if(!dbPool)return send(res,503,{error:"Seguimiento no disponible."});
+    if(isRateLimited(req,60,60000))return send(res,429,{error:"Demasiadas consultas. Espera un momento."});
+    try{
+      const token=decodeURIComponent(requestPath.slice("/api/tracking/public/".length));
+      if(!/^[a-f0-9]{48}$/i.test(token))return send(res,404,{error:"Enlace de seguimiento inválido."});
+      const hash=createHash("sha256").update(token).digest("hex");
+      await dbPool.query("UPDATE delivery_tracking SET status='expired',ended_at=COALESCE(ended_at,NOW()),last_latitude=NULL,last_longitude=NULL WHERE expires_at<=NOW() AND status IN ('created','active')");
+      const q=await dbPool.query("SELECT order_number,delivery_address,locality,destination_latitude,destination_longitude,status,last_latitude,last_longitude,last_seen,expires_at FROM delivery_tracking WHERE public_token_hash=$1",[hash]);
+      if(!q.rowCount)return send(res,404,{error:"Pedido no encontrado o enlace inválido."});
+      const x=q.rows[0];return send(res,200,{order_number:x.order_number,address:x.delivery_address,locality:x.locality,status:x.status,last_latitude:x.last_latitude,last_longitude:x.last_longitude,last_seen:x.last_seen,destination_latitude:x.destination_latitude,destination_longitude:x.destination_longitude,expires_at:x.expires_at});
+    }catch(error){console.error("Tracking public:",error.message);return send(res,500,{error:"No se pudo consultar el seguimiento."});}
+  }
 
   async function getStaffUser() {
     const token = (req.headers.cookie || "").split(";").map(x=>x.trim()).find(x=>x.startsWith("pb_session="))?.slice(11);
