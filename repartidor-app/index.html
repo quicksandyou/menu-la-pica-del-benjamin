@@ -1031,8 +1031,9 @@ document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
   const finalDays=rotation.events||parsed;
   shiftDraft=finalDays.map(e=>shiftEventFor(e.date,e.code));
   shiftDraft.sort((a,b)=>a.date.localeCompare(b.date));renderShiftDraft();
+  const savedByDate=new Map(personalShifts.map(x=>[x.date,x]));shiftDraft.forEach(x=>savedByDate.set(x.date,x));personalShifts=[...savedByDate.values()].sort((a,b)=>a.date.localeCompare(b.date));localStorage.setItem(SHIFT_STORE_KEY,JSON.stringify(personalShifts));
   const work=shiftDraft.filter(x=>x.code!=='LIBRE').length,free=shiftDraft.length-work;
-  status.textContent='¡Calendario leído! Identifiqué '+shiftDraft.length+' días de '+document.getElementById('shiftEmployeeName').value+': '+work+' turnos y '+free+' días libres.'+rotation.note+' Revisa la lista y pulsa Guardar para conservarlos.';
+  status.textContent='¡Calendario leído y guardado automáticamente en este teléfono! Identifiqué '+shiftDraft.length+' días de '+document.getElementById('shiftEmployeeName').value+': '+work+' turnos y '+free+' días libres.'+rotation.note+' Para pasarlos a Google Calendar, usa Exportar turnos a calendario e importa el archivo .ics.';
   const first=shiftDraft[0];if(first)document.getElementById('shiftDate').value=first.date;
   if(first)document.getElementById('shiftCode').value=first.code;
  }catch(e){status.textContent='No pude completar la lectura automática: '+(e.message||String(e))+' Prueba con una imagen nítida donde aparezca completa la fila de tu nombre y las siete fechas.'}
