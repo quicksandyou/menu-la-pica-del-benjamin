@@ -148,6 +148,29 @@ th{color:#ffc13a;background:#24252b}
 .bottom-nav{position:fixed;z-index:30;left:50%;bottom:max(9px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 22px),680px);display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:7px;background:#191b21f2;border:1px solid #464850;border-radius:19px;box-shadow:0 8px 30px #000b;backdrop-filter:blur(14px)}
 .bottom-nav button{display:grid;justify-items:center;gap:3px;min-height:54px;padding:5px 2px;border-radius:12px;background:transparent;color:#d8d9dd;font-size:21px;box-shadow:none}.bottom-nav button span{font-size:10px}.bottom-nav button.bottom-nav-active{background:linear-gradient(145deg,#ffb91b,#df6800);color:#241605}
 @media(max-width:380px){.dashboard-tile{min-height:170px;padding:12px 8px}.tile-art{width:65px;height:65px;font-size:40px}.dashboard-tile strong{font-size:15px}.quick-tools button span{font-size:8px}.welcome-brand-card{padding:13px 11px}}
+
+/* Ajustes: cuatro temas y controles de sonido */
+.settings-group{padding:16px;margin:16px 0;border:1px solid #454b55;border-radius:18px;background:#171b22}
+.settings-group h3{margin:0 0 8px}.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.theme-choice{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border:1px solid #59616d;border-radius:14px;background:#222833;color:inherit;font:inherit}
+.theme-choice.selected{border:2px solid #ffb323;box-shadow:0 0 0 2px #ffb32333}.theme-choice b{font-size:14px}.theme-choice small{font-size:11px;color:#bfc4ce}
+.theme-preview{display:grid;place-items:center;width:100%;height:62px;border-radius:10px;font-size:27px}
+.preview-light{background:linear-gradient(135deg,#f7fafc,#dce7f2);color:#26384a}.preview-gamer{background:linear-gradient(135deg,#16102b,#0754a8);color:#68eaff}.preview-exec{background:linear-gradient(135deg,#111b2a,#33445a);color:#d5e6f8}.preview-food{background:linear-gradient(135deg,#4b2414,#b75a1d);color:#ffe0a4}
+.settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}.settings-toggle small{display:block;color:#b9bec8;font-size:12px;margin-top:4px}.settings-toggle input{width:24px;height:24px;accent-color:#f5a313}
+.settings-volume-label{display:flex;justify-content:space-between;gap:10px;margin:12px 0 4px}.settings-volume-label strong{color:#ffc34d}#soundVolume{width:100%;accent-color:#f5a313}.volume-scale{display:flex;justify-content:space-between;color:#aeb5c0;font-size:11px}
+.sound-test-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.sound-test-grid button,.settings-download{min-height:46px;border:1px solid #59616d;border-radius:12px;background:#252c37;color:inherit;font:inherit;font-weight:700}.settings-download{width:100%;margin-top:10px;background:linear-gradient(110deg,#f5a313,#d97706);color:#17120a;border:0}
+body[data-ui-theme="claro"]{background:#eef2f7!important;color:#182333!important}
+body[data-ui-theme="claro"] .card,body[data-ui-theme="claro"] .screen,body[data-ui-theme="claro"] .settings-group{background:#fff!important;color:#182333!important;border-color:#cbd5e1!important}
+body[data-ui-theme="claro"] .status,body[data-ui-theme="claro"] .finance-record,body[data-ui-theme="claro"] .expense-item{background:#edf2f7!important;color:#182333!important;border-color:#cbd5e1!important}
+body[data-ui-theme="claro"] .dashboard-header{background:linear-gradient(145deg,#fff,#e4edf7)!important;border-color:#b7c8dc!important;color:#182333!important}
+body[data-ui-theme="claro"] .bottom-nav{background:#fff!important;color:#182333!important;border-color:#cbd5e1!important}
+body[data-ui-theme="ejecutivo"]{background:#101923!important;color:#e5edf5!important}
+body[data-ui-theme="ejecutivo"] .dashboard-header,body[data-ui-theme="ejecutivo"] .card{background:linear-gradient(145deg,#1b2938,#111a25)!important;border-color:#53677d!important}
+body[data-ui-theme="ejecutivo"] .dashboard-tile{filter:saturate(.55);box-shadow:0 8px 22px #0005!important}
+body[data-ui-theme="restaurante"]{background:#1c100b!important;color:#fff0db!important}
+body[data-ui-theme="restaurante"] .dashboard-header,body[data-ui-theme="restaurante"] .card{background:linear-gradient(145deg,#422516,#21150f)!important;border-color:#b76a2b!important}
+body[data-ui-theme="restaurante"] .dashboard-tile{filter:saturate(1.15);box-shadow:0 10px 24px #0008!important}
+body[data-ui-theme="gamer"] .dashboard-tile{box-shadow:0 0 18px #19baff44,0 10px 26px #0008!important}
 </style></head><body>
 <section id="welcomeScreen" class="welcome-screen" aria-label="Bienvenida a Picá Repartos">
  <div class="welcome-card welcome-brand-card">
@@ -186,7 +209,7 @@ th{color:#ffc13a;background:#24252b}
  </section>
  <button type="button" class="drive-status-card" id="homeDriveButton"><span class="drive-check">☁</span><span><strong>Respaldo y sincronización</strong><small id="homeDriveStatus">Google Drive · Revisar estado</small></span><b>›</b></button>
  <nav class="bottom-nav" aria-label="Navegación principal">
-  <button type="button" class="bottom-nav-active" data-home="true">⌂<span>Inicio</span></button><button type="button" data-screen="cuaderno">🚘<span>Repartos</span></button><button type="button" data-screen="gastos">📈<span>Finanzas</span></button><button type="button" data-screen="historial">▦<span>Historial</span></button><button type="button" id="settingsQuick">⚙<span>Ajustes</span></button>
+  <button type="button" class="bottom-nav-active" data-home="true">⌂<span>Inicio</span></button><button type="button" data-screen="cuaderno">🚘<span>Repartos</span></button><button type="button" data-screen="gastos">📈<span>Finanzas</span></button><button type="button" data-screen="historial">▦<span>Historial</span></button><button type="button" data-screen="ajustes">⚙<span>Ajustes</span></button>
  </nav>
 <section class="card screen" id="cuaderno" hidden><div class="shift-panel"><h2 style="margin:0 0 6px">🕒 Jornada de trabajo</h2><div id="shiftStatus" class="shift-status">No hay una jornada iniciada</div><div id="shiftMeta" class="shift-meta">Inicia tu turno para comenzar desde el pedido #1. Puedes trabajar después de medianoche sin mezclar jornadas.</div><div class="shift-history" style="margin-top:12px"><h3>☁️ Respaldo seguro en Google Drive</h3><div id="driveStatus" class="status">Aún no has conectado una carpeta de respaldo.</div><div class="actions"><button id="connectDrive" type="button">Conectar Google Drive</button><button id="backupDrive" type="button" class="secondary">Respaldar ahora</button><button id="restoreDrive" type="button" class="secondary">Recuperar respaldo</button></div><div class="small">Al conectar una carpeta, se guardará automáticamente una copia de carreras, consumos, jornadas y direcciones cada vez que cambien los datos y haya internet.</div></div><div class="shift-actions"><button id="startShift" type="button">▶ Iniciar jornada</button><button id="closeShift" type="button" class="danger" disabled>Cerrar jornada</button></div></div><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" list="savedAddressOptions" placeholder="Ej.: Freire 450" autocomplete="street-address"><datalist id="savedAddressOptions"></datalist><div class="small">Las direcciones que registres se recordarán para próximas carreras.</div>
@@ -270,6 +293,26 @@ th{color:#ffc13a;background:#24252b}
  <div class="actions"><button type="button" id="saveOrderEdit">Guardar cambios</button><button type="button" id="cancelOrderEdit" class="secondary">Cancelar</button></div>
  <div id="editOrderMessage" class="status" aria-live="polite">Se conservarán el número y la jornada del pedido.</div>
 </div><div class="actions"><button id="export" class="secondary">Exportar respaldo JSON</button><button id="importBtn" class="secondary">Importar respaldo</button><input id="importFile" type="file" accept="application/json" hidden></div></section><section class="card screen" id="jornadas" hidden><h2>📂 Jornadas guardadas</h2><p class="muted">Abre una jornada anterior y consulta sus pedidos, direcciones, pagos y totales sin salir de la aplicación.</p><div id="savedShifts"></div></section><section class="card screen" id="informes" hidden><h2>Exportar informe de carreras</h2><div><label for="reportShift">Seleccionar jornada para descargar</label><select id="reportShift" style="width:100%;min-height:49px;padding:12px 14px;border-radius:12px;border:1px solid #4a4540;background:#090a0e;color:#fff;font:inherit"><option value="">Cargando jornadas…</option></select><div class="small" style="margin-top:7px">Cada informe incluirá únicamente los pedidos de la jornada seleccionada, aunque haya terminado después de medianoche.</div></div><div class="grid"><div class="metric"><strong id="reportCount">0</strong><span>Total carreras</span></div><div class="metric"><strong id="reportCash">$0</strong><span>Efectivo recibido acumulado</span></div><div class="metric"><strong id="reportTotal">$0</strong><span>Ganancia acumulada por carreras</span></div><div class="metric"><strong id="reportBalance">$0</strong><span>Saldo final de cuadratura</span></div><div class="metric"><strong id="reportConsumption">$0</strong><span>Consumos en el local</span></div></div><div id="reportTable" class="table-wrap"></div><div class="actions"><button id="sharePdf" type="button" style="background:linear-gradient(110deg,#16a34a,#087c39);color:#fff">📲 Compartir informe PDF</button><button id="shareSummary" type="button" style="background:linear-gradient(110deg,#16a34a,#087c39);color:#fff">💬 Compartir resumen por WhatsApp</button><button id="savePdf" type="button" class="secondary">📄 Guardar informe PDF</button><button id="downloadCsv" type="button">📊 Descargar planilla Excel profesional</button></div><div id="downloadStatus" class="status" role="status" aria-live="polite" hidden></div></section>
+<section class="card screen" id="ajustes" hidden>
+ <h2>⚙️ Ajustes de Picá Repartos</h2>
+ <p class="muted">Personaliza la apariencia, los sonidos y accede a la descarga de la aplicación.</p>
+ <div class="settings-group"><h3>🎨 Estilo de interfaz</h3><p class="small">Elige cómo quieres ver toda la aplicación. Tu selección quedará guardada en este teléfono.</p>
+  <div class="theme-options">
+   <button type="button" class="theme-choice" data-theme-choice="claro"><span class="theme-preview preview-light">☀️</span><b>Estilo claro</b><small>Moderno y limpio</small></button>
+   <button type="button" class="theme-choice" data-theme-choice="gamer"><span class="theme-preview preview-gamer">🎮</span><b>Estilo gamer</b><small>Neón y dinámico</small></button>
+   <button type="button" class="theme-choice" data-theme-choice="ejecutivo"><span class="theme-preview preview-exec">💼</span><b>Estilo ejecutivo</b><small>Profesional y sobrio</small></button>
+   <button type="button" class="theme-choice" data-theme-choice="restaurante"><span class="theme-preview preview-food">🍽️</span><b>Estilo restaurante</b><small>Cálido y gastronómico</small></button>
+  </div><div id="themeStatus" class="status">Estilo actual: Gamer</div>
+ </div>
+ <div class="settings-group"><h3>🔊 Sonidos interactivos</h3><label class="settings-toggle"><span><b>Activar sonidos de botones</b><small>Sonidos diferentes para Repartos, Consumos, Compras y Finanzas.</small></span><input id="settingsSoundEnabled" type="checkbox" checked></label>
+  <label for="soundVolume" class="settings-volume-label"><b>Volumen de los sonidos</b><strong id="soundVolumeValue">10 / 20</strong></label>
+  <input id="soundVolume" type="range" min="1" max="20" step="1" value="10">
+  <div class="volume-scale"><span>1 · Suave</span><span>20 · Fuerte</span></div>
+  <div class="sound-test-grid"><button type="button" data-test-sound="cuaderno">🚘 Probar auto</button><button type="button" data-test-sound="consumos">🍔 Probar consumos</button><button type="button" data-test-sound="caja">🛒 Probar compras</button><button type="button" data-test-sound="gastos">🏡 Probar finanzas</button><button type="button" data-test-sound="confirm">🔔 Probar botón</button></div>
+  <p class="small">El volumen controla los efectos de la aplicación. El volumen general del teléfono sigue dependiendo de Android.</p>
+ </div>
+ <div class="settings-group"><h3>📲 Descargar aplicación</h3><p class="small">Abre la última versión publicada de Picá Repartos para descargar el APK Android.</p><button type="button" id="downloadLatestApk" class="settings-download">⬇️ Descargar última APK</button><div id="downloadApkStatus" class="status">Se abrirá la página oficial de versiones de GitHub.</div></div>
+</section>
 </main>
 <script src="./exceljs.min.js"></script><script src="./jspdf.umd.min.js"></script><script>
 const DB='pica_repartos_offline',STORE='orders';let db,activeShift=null,editingOrderId=null,lastReportUri=localStorage.getItem('picaLastReportUri')||null,lastReportName=localStorage.getItem('picaLastReportName')||'';
@@ -794,38 +837,61 @@ async function refreshWelcomeWeather(){
  }catch(e){place.textContent=label;desc.textContent='Tiempo no disponible';extra.textContent='Revisa tu conexión e inténtalo nuevamente';icon.textContent='🌡️';}
  if(btn){btn.disabled=false;btn.textContent='↻'}
 }
-/* Efectos de sonido locales por módulo. No necesita conexión ni archivos externos. */
-const SOUND_PREF_KEY='pica_repartos_sonidos';
+/* Sonidos configurables y distintos por módulo */
+const SOUND_PREF_KEY='pica_repartos_sonidos',SOUND_VOLUME_KEY='pica_repartos_volumen';
 let moduleSoundsEnabled=localStorage.getItem(SOUND_PREF_KEY)!=='off';
+let moduleSoundVolume=Math.max(1,Math.min(20,Number(localStorage.getItem(SOUND_VOLUME_KEY)||10)));
 function syncSoundButton(){const b=document.getElementById('soundToggle');if(!b)return;b.textContent=moduleSoundsEnabled?'🔊':'🔇';b.setAttribute('aria-pressed',String(moduleSoundsEnabled));b.setAttribute('aria-label',moduleSoundsEnabled?'Desactivar sonidos':'Activar sonidos');b.title=moduleSoundsEnabled?'Sonidos activados':'Sonidos desactivados'}
 function playModuleSound(kind){
  if(!moduleSoundsEnabled)return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  try{
-  const ctx=new AC(),now=ctx.currentTime;
-  const tone=(freq,start,duration,type='sine',volume=.08,endFreq=freq)=>{
+  const ctx=new AC(),now=ctx.currentTime,master=ctx.createGain();master.gain.value=moduleSoundVolume/20;master.connect(ctx.destination);
+  const tone=(freq,start,duration,type='sine',volume=.12,endFreq=freq)=>{
    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,now+start);if(endFreq!==freq)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),now+start+duration);
    gain.gain.setValueAtTime(.0001,now+start);gain.gain.exponentialRampToValueAtTime(volume,now+start+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
-   osc.connect(gain);gain.connect(ctx.destination);osc.start(now+start);osc.stop(now+start+duration+.03);
+   osc.connect(gain);gain.connect(master);osc.start(now+start);osc.stop(now+start+duration+.03);
+  };
+  const noise=(start,duration,volume=.07,filterType='lowpass',frequency=900)=>{
+   const size=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,size,ctx.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<size;i++)data[i]=(Math.random()*2-1)*(1-i/size);
+   const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buffer;filter.type=filterType;filter.frequency.value=frequency;
+   gain.gain.setValueAtTime(.0001,now+start);gain.gain.linearRampToValueAtTime(volume,now+start+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
+   src.connect(filter);filter.connect(gain);gain.connect(master);src.start(now+start);src.stop(now+start+duration);
   };
   if(kind==='cuaderno'){
-   tone(95,0,.42,'sawtooth',.07,155);tone(620,.22,.13,'sine',.035,820);tone(760,.4,.12,'sine',.025,980);
+   /* Encendido de motor, aceleración y pequeño sonido de bocina */
+   tone(48,0,.62,'sawtooth',.17,105);tone(82,.18,.62,'sawtooth',.12,185);tone(185,.48,.34,'sawtooth',.08,115);tone(520,.92,.13,'square',.045,430);
   }else if(kind==='consumos'){
-   tone(880,0,.22,'sine',.07);tone(1174,.17,.3,'sine',.055);tone(1480,.34,.25,'sine',.035);
+   /* Sartén chisporroteando y campanilla de cocina */
+   noise(0,.42,.17,'highpass',2600);noise(.18,.38,.11,'highpass',3600);tone(1046,.48,.16,'sine',.11,1318);tone(1568,.65,.3,'sine',.08,1175);
   }else if(kind==='caja'){
-   tone(1250,0,.09,'square',.035,900);tone(740,.12,.12,'triangle',.065,520);tone(1040,.28,.24,'sine',.06,1400);
+   /* Lector de caja registradora: tecla, cajón y confirmación */
+   tone(1450,0,.07,'square',.09,900);tone(720,.13,.12,'triangle',.13,510);tone(980,.3,.18,'sine',.1,1320);
   }else if(kind==='gastos'){
-   tone(1350,0,.12,'sine',.05,1650);tone(1760,.12,.18,'sine',.055,1250);tone(2100,.27,.22,'sine',.035,1850);
+   /* Monedas y confirmación de ahorro */
+   tone(1750,0,.1,'sine',.11,2150);tone(1320,.12,.16,'triangle',.1,1750);tone(1980,.3,.22,'sine',.09,2450);
   }else{
-   tone(660,0,.075,'sine',.025,880);
+   tone(660,0,.09,'sine',.1,880);tone(990,.1,.13,'sine',.08,1180);
   }
-  window.setTimeout(()=>ctx.close().catch(()=>{}),1100);
- }catch(e){/* Audio opcional: nunca debe bloquear la navegación. */}
+  window.setTimeout(()=>ctx.close().catch(()=>{}),1600);
+ }catch(e){/* El sonido nunca debe bloquear la aplicación. */}
 }
 document.getElementById('soundToggle').addEventListener('click',()=>{moduleSoundsEnabled=!moduleSoundsEnabled;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
 syncSoundButton();
-document.addEventListener('click',event=>{const button=event.target.closest('[data-screen]');if(!button)return;const target=button.dataset.screen;if(['cuaderno','consumos','caja','gastos'].includes(target))playModuleSound(target);else playModuleSound('quick')},true);
-
+document.addEventListener('click',event=>{const button=event.target.closest('[data-screen]');if(!button)return;const target=button.dataset.screen;if(['cuaderno','consumos','caja','gastos'].includes(target))playModuleSound(target);else if(target==='ajustes')playModuleSound('confirm');else playModuleSound('quick')},true);
+/* Ajustes: tema, volumen, pruebas y enlace oficial de descarga */
+const UI_THEME_KEY='pica_repartos_tema';
+function applyUiTheme(theme){const allowed=['claro','gamer','ejecutivo','restaurante'];if(!allowed.includes(theme))theme='gamer';document.body.dataset.uiTheme=theme;localStorage.setItem(UI_THEME_KEY,theme);document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.themeChoice===theme));const label={claro:'Claro',gamer:'Gamer',ejecutivo:'Ejecutivo',restaurante:'Restaurante'}[theme];const status=document.getElementById('themeStatus');if(status)status.textContent='Estilo actual: '+label}
+applyUiTheme(localStorage.getItem(UI_THEME_KEY)||'gamer');
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyUiTheme(b.dataset.themeChoice);playModuleSound('confirm')}));
+const soundSlider=document.getElementById('soundVolume'),soundValue=document.getElementById('soundVolumeValue'),soundEnabled=document.getElementById('settingsSoundEnabled');
+function syncSoundSettings(){if(soundSlider)soundSlider.value=String(moduleSoundVolume);if(soundValue)soundValue.textContent=moduleSoundVolume+' / 20';if(soundEnabled)soundEnabled.checked=moduleSoundsEnabled}
+syncSoundSettings();
+soundSlider.addEventListener('input',()=>{moduleSoundVolume=Number(soundSlider.value);localStorage.setItem(SOUND_VOLUME_KEY,String(moduleSoundVolume));syncSoundSettings()});
+soundEnabled.addEventListener('change',()=>{moduleSoundsEnabled=soundEnabled.checked;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
+document.querySelectorAll('[data-test-sound]').forEach(b=>b.addEventListener('click',()=>{if(!moduleSoundsEnabled){moduleSoundsEnabled=true;localStorage.setItem(SOUND_PREF_KEY,'on');syncSoundButton();syncSoundSettings()}playModuleSound(b.dataset.testSound)}));
+document.getElementById('downloadLatestApk').addEventListener('click',()=>{const url='https://github.com/quicksandyou/menu-la-pica-del-benjamin/releases/download/repartidor-apk-latest/app-debug.apk';const status=document.getElementById('downloadApkStatus');if(window.AndroidDownload?.openUrl){const result=AndroidDownload.openUrl(url);status.textContent=String(result).startsWith('OK')?'Abriendo descarga de la última APK…':'No se pudo abrir el enlace. Intenta desde el navegador.'}else{window.open(url,'_blank','noopener');status.textContent='Abriendo descarga de la última APK…'}});
 const enterButton=document.getElementById('enterApp');
 function enterMainApplication(event){if(event){event.preventDefault();event.stopPropagation()}const welcome=document.getElementById('welcomeScreen'),main=document.getElementById('appMain');if(!welcome||!main)return;welcome.hidden=true;welcome.style.display='none';main.hidden=false;main.style.display='block';window.scrollTo(0,0);refreshWelcomeWeather();try{Promise.resolve(requestLocationPermission()).catch(error=>{const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. Puedes activar la ubicación cuando se solicite: '+(error?.message||String(error))})}catch(error){const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. La ubicación se puede activar después.'}}
 enterButton.addEventListener('click',enterMainApplication,{capture:true});
@@ -834,7 +900,7 @@ document.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('.bottom-nav [data-screen]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.bottom-nav button').forEach(x=>x.classList.remove('bottom-nav-active'));b.classList.add('bottom-nav-active')}));
 document.querySelectorAll('.dashboard-modules [data-screen],.quick-tools [data-screen],.summary-link').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.bottom-nav button').forEach(x=>x.classList.remove('bottom-nav-active'));const match=document.querySelector('.bottom-nav [data-screen="'+b.dataset.screen+'"]');if(match)match.classList.add('bottom-nav-active')}));
 document.getElementById('homeDriveButton').addEventListener('click',()=>{showScreen('cuaderno');document.getElementById('driveStatus')?.scrollIntoView({behavior:'smooth',block:'center'})});
-document.getElementById('settingsQuick').addEventListener('click',()=>{showScreen('cuaderno');document.getElementById('driveStatus')?.scrollIntoView({behavior:'smooth',block:'center'})});
+
 document.getElementById('menuToggle').addEventListener('click',()=>document.querySelector('.dashboard-modules').scrollIntoView({behavior:'smooth'}));
 document.getElementById('alertsButton').addEventListener('click',()=>{const c=document.getElementById('connection');alert(c?.textContent||'Estado de conexión no disponible.')});
 document.getElementById('homeTodayDate').textContent=new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'});
