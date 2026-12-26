@@ -989,7 +989,7 @@ function parseShiftPhotoWords(words){
  const hitNames=new Set(nameHits.map(w=>nameTokens.find(n=>w.n.includes(n)||n.includes(w.n))).filter(Boolean));
  if(hitNames.size<Math.min(2,nameTokens.length))throw new Error('No encontré con suficiente seguridad el nombre "'+document.getElementById('shiftEmployeeName').value+'" en la tabla.');
  const nameY=Math.min(...nameHits.map(w=>w.cy));
- const rowNext=normalized.filter(w=>w.cy>nameY+15&&/^(CAMILA|FELIPE|CARLOS|NICOLAS|NICOLÁS|[A-Z]{4,})$/.test(w.n)&&!codes.includes(w.n));
+ const rowNext=normalized.filter(w=>w.cx<cols[0].x-8&&w.cy>nameY+8&&!nameTokens.some(n=>w.n===n||w.n.includes(n)||n.includes(w.n))&&w.n.length>2);
  const nextY=rowNext.length?Math.min(...rowNext.map(w=>w.cy)):nameY+100;
  const rowTop=Math.max(0,nameY-10),rowBottom=nextY-4;
  const rowWords=normalized.filter(w=>w.cy>=rowTop&&w.cy<=rowBottom);
