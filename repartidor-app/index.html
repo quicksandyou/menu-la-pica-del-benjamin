@@ -100,6 +100,21 @@ th{color:#ffc13a;background:#24252b}
 .weather-copy{min-width:0;flex:1}.weather-place{font-size:11px;font-weight:850;letter-spacing:.6px;color:#ffca64;text-transform:uppercase}.weather-main{display:flex;align-items:center;gap:9px;margin:1px 0}.weather-main strong{font-size:27px;line-height:1;font-weight:950;color:#fff}.weather-main span{font-size:12px;color:#f0eee9}.weather-extra{font-size:10px;color:#c0bcb5}.weather-source{font-size:9px;color:#92939a;margin-top:3px}.weather-source a{color:#e8c16d;text-decoration:underline}\n.weather-refresh{flex:0 0 35px;width:35px;min-height:35px;padding:3px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff28;color:#fff;font-size:22px;box-shadow:none}
 .welcome-greeting-copy{display:flex;align-items:center;gap:12px}.welcome-greeting-copy:before{content:"👋";font-size:31px}.welcome-greeting-copy h1{font-size:25px;margin:0;color:#fff}.welcome-greeting-copy p{margin:3px 0 0;color:#d6d3cf;font-size:14px}
 @media(max-width:380px){.welcome-weather{gap:8px;padding:9px}.weather-icon{flex-basis:50px;width:50px;height:50px;font-size:32px}.weather-main strong{font-size:24px}.weather-main span{font-size:11px}}
+\n/* Tema ejecutivo premium: bordes dorados, brillo y microinteracciones */
+.dashboard-header{border-color:#8a642a;box-shadow:0 12px 32px #0008,0 0 22px #d18a2520}
+.dashboard-logo{color:#ffd16a;text-shadow:0 0 14px #e89b3028}
+.dashboard-modules{gap:14px}
+.dashboard-tile{border:1px solid #ffffff4d;box-shadow:0 10px 26px #0008,inset 0 1px #ffffff35;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;isolation:isolate}
+.dashboard-tile:active{transform:scale(.975);filter:brightness(1.16)}
+.dashboard-tile .tile-art{box-shadow:0 0 0 1px #ffffff35,inset 0 1px #ffffff55,0 7px 24px #0005}
+.tile-delivery{box-shadow:0 10px 26px #0008,0 0 18px #087cf033,inset 0 1px #ffffff35}
+.tile-consumption{box-shadow:0 10px 26px #0008,0 0 18px #ff9d0833,inset 0 1px #ffffff35}
+.tile-purchases{box-shadow:0 10px 26px #0008,0 0 18px #912ce533,inset 0 1px #ffffff35}
+.tile-finance{box-shadow:0 10px 26px #0008,0 0 18px #079b7833,inset 0 1px #ffffff35}
+.sound-toggle{border-color:#b88436;color:#ffd36c;background:linear-gradient(145deg,#4a3518,#211a12);font-size:21px}
+.sound-toggle[aria-pressed="false"]{color:#aeb3bd;border-color:#555;background:#20232a}
+.dashboard-tile:focus-visible,.quick-tools button:focus-visible{outline:2px solid #ffd166;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.dashboard-tile{transition:none}}
 \n/* Nueva identidad visual de bienvenida y panel principal */
 #welcomeScreen{min-height:100svh;padding:18px 8px;background:radial-gradient(ellipse at 50% 22%,#40200b 0%,#15100d 42%,#07080b 84%)}
 .welcome-brand-card{width:min(100%,560px);padding:20px 16px 18px;border:1px solid #8d5b19;border-radius:28px;background:linear-gradient(155deg,#191511,#08090d 65%,#231307);box-shadow:0 18px 50px #000b;text-align:center;overflow:hidden}
@@ -147,7 +162,7 @@ th{color:#ffc13a;background:#24252b}
 </section>
 <main id="appMain" class="wrap" hidden>
  <header class="app-header dashboard-header">
-  <div class="dashboard-top"><button class="icon-button" id="menuToggle" type="button" aria-label="Ir a módulos">☰</button><div class="dashboard-logo dashboard-app-name"><span class="dashboard-app-symbol">▦</span><strong>PANEL DE<br>GESTIÓN</strong></div><button class="icon-button" id="alertsButton" type="button" aria-label="Estado de conexión">♧</button></div>
+  <div class="dashboard-top"><button class="icon-button" id="menuToggle" type="button" aria-label="Ir a módulos">☰</button><div class="dashboard-logo dashboard-app-name"><span class="dashboard-app-symbol">▦</span><strong>PANEL DE<br>GESTIÓN</strong></div><button class="icon-button sound-toggle" id="soundToggle" type="button" aria-label="Desactivar sonidos" aria-pressed="true" title="Sonidos activados">🔊</button></div>
   <div class="dashboard-wave"></div>
   <div class="dashboard-greeting"><div class="welcome-weather" id="welcomeWeather"><div class="weather-icon" id="weatherIcon">🌤️</div><div class="weather-copy"><div class="weather-place" id="weatherPlace">Buscando ubicación…</div><div class="weather-main"><strong id="weatherTemp">--°</strong><span id="weatherDescription">Consultando el tiempo</span></div><div class="weather-extra" id="weatherExtra">Temperatura actual</div><div class="weather-source">Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div></div><button type="button" class="weather-refresh" id="weatherRefresh" aria-label="Actualizar tiempo">↻</button></div></div>
   <div id="connection" class="status">Verificando conexión…</div>
@@ -716,7 +731,38 @@ async function refreshWelcomeWeather(){
  }catch(e){place.textContent=label;desc.textContent='Tiempo no disponible';extra.textContent='Revisa tu conexión e inténtalo nuevamente';icon.textContent='🌡️';}
  if(btn){btn.disabled=false;btn.textContent='↻'}
 }
-const enterButton=document.getElementById('enterApp');
+/* Efectos de sonido locales por módulo. No necesita conexión ni archivos externos. */
+const SOUND_PREF_KEY='pica_repartos_sonidos';
+let moduleSoundsEnabled=localStorage.getItem(SOUND_PREF_KEY)!=='off';
+function syncSoundButton(){const b=document.getElementById('soundToggle');if(!b)return;b.textContent=moduleSoundsEnabled?'🔊':'🔇';b.setAttribute('aria-pressed',String(moduleSoundsEnabled));b.setAttribute('aria-label',moduleSoundsEnabled?'Desactivar sonidos':'Activar sonidos');b.title=moduleSoundsEnabled?'Sonidos activados':'Sonidos desactivados'}
+function playModuleSound(kind){
+ if(!moduleSoundsEnabled)return;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ try{
+  const ctx=new AC(),now=ctx.currentTime;
+  const tone=(freq,start,duration,type='sine',volume=.08,endFreq=freq)=>{
+   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,now+start);if(endFreq!==freq)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),now+start+duration);
+   gain.gain.setValueAtTime(.0001,now+start);gain.gain.exponentialRampToValueAtTime(volume,now+start+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(now+start);osc.stop(now+start+duration+.03);
+  };
+  if(kind==='cuaderno'){
+   tone(95,0,.42,'sawtooth',.07,155);tone(620,.22,.13,'sine',.035,820);tone(760,.4,.12,'sine',.025,980);
+  }else if(kind==='consumos'){
+   tone(880,0,.22,'sine',.07);tone(1174,.17,.3,'sine',.055);tone(1480,.34,.25,'sine',.035);
+  }else if(kind==='caja'){
+   tone(1250,0,.09,'square',.035,900);tone(740,.12,.12,'triangle',.065,520);tone(1040,.28,.24,'sine',.06,1400);
+  }else if(kind==='gastos'){
+   tone(1350,0,.12,'sine',.05,1650);tone(1760,.12,.18,'sine',.055,1250);tone(2100,.27,.22,'sine',.035,1850);
+  }else{
+   tone(660,0,.075,'sine',.025,880);
+  }
+  window.setTimeout(()=>ctx.close().catch(()=>{}),1100);
+ }catch(e){/* Audio opcional: nunca debe bloquear la navegación. */}
+}
+document.getElementById('soundToggle').addEventListener('click',()=>{moduleSoundsEnabled=!moduleSoundsEnabled;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
+syncSoundButton();
+document.addEventListener('click',event=>{const button=event.target.closest('[data-screen]');if(!button)return;const target=button.dataset.screen;if(['cuaderno','consumos','caja','gastos'].includes(target))playModuleSound(target);else playModuleSound('quick')},true);
+\nconst enterButton=document.getElementById('enterApp');
 function enterMainApplication(event){if(event){event.preventDefault();event.stopPropagation()}const welcome=document.getElementById('welcomeScreen'),main=document.getElementById('appMain');if(!welcome||!main)return;welcome.hidden=true;welcome.style.display='none';main.hidden=false;main.style.display='block';window.scrollTo(0,0);refreshWelcomeWeather();try{Promise.resolve(requestLocationPermission()).catch(error=>{const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. Puedes activar la ubicación cuando se solicite: '+(error?.message||String(error))})}catch(error){const msg=document.getElementById('message');if(msg)msg.textContent='La aplicación abrió. La ubicación se puede activar después.'}}
 enterButton.addEventListener('click',enterMainApplication,{capture:true});
 document.getElementById('weatherRefresh').addEventListener('click',refreshWelcomeWeather);
