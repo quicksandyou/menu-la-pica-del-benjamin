@@ -986,28 +986,27 @@ function renderShiftDraft(){
 }
 const SHIFT_MONTHS_2027={ENERO:1,FEBRERO:2,MARZO:3,ABRIL:4,MAYO:5,JUNIO:6,JULIO:7,AGOSTO:8,SEPTIEMBRE:9,OCTUBRE:10,NOVIEMBRE:11,DICIEMBRE:12};
 function parseAnnualShiftPastedText(raw){
- const lines=String(raw||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  let month=null,events=new Map(),errors=[];
  for(const line of lines){
-  const upper=line.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase();
+  const upper=line.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
   if(SHIFT_MONTHS_2027[upper]){month=SHIFT_MONTHS_2027[upper];continue;}
   if(!month)continue;
-  const m=line.match(/^(\\d{1,2})(?:\\s*al\\s*(\\d{1,2}))?\\s*:\\s*(.+)$/i);
+  const m=line.match(/^(\d{1,2})(?:\s*al\s*(\d{1,2}))?\s*:\s*(.+)$/i);
   if(!m)continue;
   const first=Number(m[1]),last=Number(m[2]||m[1]);
   const codes=m[3].split(',').map(x=>x.trim().toUpperCase().replace(/[^A-Z0-9]/g,''));
   if(first<1||last>new Date(2027,month,0).getDate()||last<first){errors.push('Rango inválido: '+line);continue;}
   if(codes.length!==last-first+1){errors.push('El rango '+line+' tiene '+codes.length+' códigos para '+(last-first+1)+' días.');continue;}
   codes.forEach((code,index)=>{
-   if(code==='LIBRE'){}else if(!SHIFT_CODES[code]){errors.push('Código desconocido '+code+' en '+line);return;}
+   if(code!=='LIBRE'&&!SHIFT_CODES[code]){errors.push('Código desconocido '+code+' en '+line);return;}
    const day=first+index,date='2027-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
    if(events.has(date))errors.push('Fecha repetida: '+date);
    events.set(date,code);
   });
  }
- if(errors.length)throw new Error(errors.slice(0,5).join(' | '));
- const expected=365;
- if(events.size!==expected)throw new Error('La pauta contiene '+events.size+' días distintos; se necesitan 365. Revisa los rangos y los meses.');
+ if(errors.length)throw new Error(errors.slice(0,8).join(' | '));
+ if(events.size!==365)throw new Error('La pauta contiene '+events.size+' días distintos; se necesitan 365. Revisa los rangos y los meses.');
  const out=[];
  for(let monthNum=1;monthNum<=12;monthNum++){
   const days=new Date(2027,monthNum,0).getDate();
