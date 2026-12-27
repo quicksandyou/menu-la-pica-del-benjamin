@@ -349,12 +349,12 @@ body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos se
  <div class="settings-group">
   <h3>4. Google Calendar</h3>
   <p class="small">Exporta tus turnos como archivo de calendario (.ics), compatible con Google Calendar. También podrás abrir Google Calendar para importar el archivo y sincronizarlo con tu cuenta.</p>
-  <div class="actions"><button type="button" id="exportShiftCalendar">📆 Exportar turnos a calendario</button><button type="button" class="secondary" id="openGoogleCalendar">Abrir Google Calendar</button></div>
-  <div id="calendarExportStatus" class="status" aria-live="polite">Los turnos se guardan primero en este teléfono.</div>
+  <div class="actions"><button type="button" id="exportShiftCalendar">📆 Exportar toda mi rotación a Google Calendar</button><button type="button" class="secondary" id="openGoogleCalendar">Abrir Google Calendar</button></div>
+  <div id="calendarExportStatus" class="status" aria-live="polite">Al leer la pauta se guardan automáticamente los turnos proyectados en este teléfono.</div>
  </div>
  <div class="settings-group">
   <h3>🔁 Próxima rotación</h3>
-  <p class="small">La foto permite importar automáticamente los días visibles y sus espacios vacíos como libres. Para completar el resto del año se necesitan más semanas oficiales o una rotación confirmada; la aplicación no inventará turnos futuros.</p>
+  <p class="small">Al leer una semana completa de Maximo, la aplicación proyecta automáticamente las semanas siguientes siguiendo el orden de filas confirmado: Nicolás → Felipe → Carlos → Maximo. Los espacios vacíos se convierten en días libres. Revisa la pauta si la empresa publica cambios.</p>
   <label for="nextShiftNote">Nota sobre tu próximo turno</label>
   <input id="nextShiftNote" placeholder="Ej.: Después del 204 libre, me corresponde 98">
  </div>
@@ -1031,9 +1031,9 @@ function parseShiftPhotoWords(words){
  return found;
 }
 function addKnownRotationAfterPhoto(parsed){
- const anchor='2026-12-28';
  const startDate=parsed.map(x=>x.date).sort()[0];
- if(startDate!==anchor)return {events:parsed,added:0,note:' La proyección anual se genera solo cuando la foto contiene la semana base del 28 de diciembre de 2026.'};
+ if(!startDate)return {events:parsed,added:0,note:' No pude identificar la fecha inicial de la semana.'};
+ const anchor=startDate;
  /* Rotación semanal por filas del calendario oficial: tras Maximo siguen Nicolás,
     Felipe, Carlos y luego vuelve a la fila base de Maximo. */
  const weeklyRows=[
