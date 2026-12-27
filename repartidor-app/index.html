@@ -990,6 +990,7 @@ function parseAnnualShiftPastedText(raw){
  let month=null,events=new Map(),errors=[];
  for(const line of lines){
   const upper=line.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+  if(/^HORARIOS?\\b/.test(upper))break;
   if(SHIFT_MONTHS_2027[upper]){month=SHIFT_MONTHS_2027[upper];continue;}
   if(!month)continue;
   const m=line.match(/^(\d{1,2})(?:\s*al\s*(\d{1,2}))?\s*:\s*(.+)$/i);
