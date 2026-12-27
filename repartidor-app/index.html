@@ -1060,6 +1060,24 @@ function addKnownRotationAfterPhoto(parsed){
  }
  return {events:[...map.values()].sort((a,b)=>a.date.localeCompare(b.date)),added,note:' Proyecté hasta el 31 de diciembre de 2027 siguiendo la rotación semanal de filas: Nicolás → Felipe → Carlos → Maximo. Revisa la proyección con los calendarios oficiales; si la empresa cambia la secuencia, vuelve a importar la nueva foto.'};
 }
+async function preprocessShiftImage(file){
+ const bitmap=await createImageBitmap(file);
+ const scale=2,canvas=document.createElement('canvas');
+ canvas.width=bitmap.width*scale;canvas.height=bitmap.height*scale;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+ const frame=ctx.getImageData(0,0,canvas.width,canvas.height),px=frame.data;
+ for(let p=0;p<px.length;p+=4){
+  const lum=.299*px[p]+.587*px[p+1]+.114*px[p+2];
+  const value=lum<155?0:(lum<195?110:255);
+  px[p]=px[p+1]=px[p+2]=value;
+ }
+ ctx.putImageData(frame,0,0);
+ if(bitmap.close)bitmap.close();
+ return canvas;
+}
 document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
  const files=[...(document.getElementById('shiftPhoto').files||[])],status=document.getElementById('shiftOcrStatus'),out=document.getElementById('shiftOcrText');
  if(!files.length){status.textContent='Toma una fotografía o adjunta una imagen desde tu teléfono.';return}
@@ -1070,7 +1088,8 @@ document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
   for(let i=0;i<files.length;i++){
    const file=files[i];if(!file.type.startsWith('image/'))throw new Error('El archivo '+file.name+' no es una imagen.');
    status.textContent='Analizando imagen '+(i+1)+' de '+files.length+': '+file.name;
-   const result=await window.Tesseract.recognize(file,'spa+eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='Imagen '+(i+1)+'/'+files.length+': '+Math.round((m.progress||0)*100)+'%'}});
+   const prepared=await preprocessShiftImage(file);
+   const result=await window.Tesseract.recognize(prepared,'spa+eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='Mejorando lectura '+(i+1)+'/'+files.length+': '+Math.round((m.progress||0)*100)+'%'}});
    allText.push(result.data.text||'');
    try{const candidate=parseShiftPhotoWords(result.data.words||[]);if(!parsed||candidate.length>parsed.length)parsed=candidate;}
    catch(err){parseErrors.push(file.name+': '+(err.message||String(err)));}
