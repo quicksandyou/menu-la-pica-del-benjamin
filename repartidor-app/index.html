@@ -1162,18 +1162,35 @@ function toIcsDate(date,time){
  const dt=new Date(y,m-1,d,hh,mm);return dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+String(dt.getDate()).padStart(2,'0')+'T'+String(dt.getHours()).padStart(2,'0')+String(dt.getMinutes()).padStart(2,'0')+'00';
 }
 function icsEscape(v){return String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
-function downloadShiftIcs(){
- if(!personalShifts.length){document.getElementById('calendarExportStatus').textContent='Primero guarda tus turnos.';return}
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//La Pica del Benjamin//Calendario de Turnos//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
- personalShifts.forEach(e=>{
-  const start=e.start||'08:00',end=e.end||'08:15';
-  let endDate=e.date;if(e.end==='24:00'){const d=new Date(e.date+'T12:00:00');d.setDate(d.getDate()+1);endDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  const startAt=toIcsDate(e.date,start),endAt=e.end==='24:00'?toIcsDate(endDate,'00:00'):toIcsDate(e.date,end);
-  lines.push('BEGIN:VEVENT','UID:'+icsEscape(e.id)+'@lapicadelbenjamin.cl','DTSTAMP:'+toIcsDate(new Date().toISOString().slice(0,10),'12:00'),'DTSTART:'+startAt,'DTEND:'+endAt,'SUMMARY:'+icsEscape(e.code==='LIBRE'?'Día libre':('Turno '+e.code+' - '+e.name)),'DESCRIPTION:'+icsEscape('Calendario personal de '+e.employee+'. Código '+e.code+'. Verificar con el calendario oficial de la empresa.'),'END:VEVENT');
- });
- lines.push('END:VCALENDAR');
- const blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mis-turnos-pica-repartos.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
- document.getElementById('calendarExportStatus').textContent='Archivo de calendario generado. En Google Calendar, usa Configuración → Importar y exportar → Importar archivo .ics.';
+async function downloadShiftIcs(){
+ const status=document.getElementById('calendarExportStatus');
+ if(!personalShifts.length){status.textContent='Primero guarda tus turnos.';return}
+ const btn=document.getElementById('exportShiftCalendar'),old=btn.textContent;btn.disabled=true;btn.textContent='Preparando calendario…';
+ try{
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//La Pica del Benjamin//Calendario de Turnos//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  personalShifts.forEach(e=>{
+   const start=e.start||'08:00',end=e.end||'08:15';
+   let endDate=e.date;if(e.end==='24:00'){const d=new Date(e.date+'T12:00:00');d.setDate(d.getDate()+1);endDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+   const startAt=toIcsDate(e.date,start),endAt=e.end==='24:00'?toIcsDate(endDate,'00:00'):toIcsDate(e.date,end);
+   lines.push('BEGIN:VEVENT','UID:'+icsEscape(e.id)+'@lapicadelbenjamin.cl','DTSTAMP:'+toIcsDate(new Date().toISOString().slice(0,10),'12:00'),'DTSTART:'+startAt,'DTEND:'+endAt,'SUMMARY:'+icsEscape(e.code==='LIBRE'?'Día libre':('Turno '+e.code+' - '+e.name)),'DESCRIPTION:'+icsEscape('Calendario personal de '+e.employee+'. Código '+e.code+'. Verificar con el calendario oficial de la empresa.'),'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob=new Blob([lines.join('\\r\\n')],{type:'text/calendar;charset=utf-8'}),filename='mis-turnos-pica-repartos.ics',mime='text/calendar';
+  if(window.AndroidDownload?.saveFile&&window.AndroidDownload?.openUrl){
+   const data=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(',')[1]);fr.onerror=()=>reject(fr.error);fr.readAsDataURL(blob)});
+   const saved=AndroidDownload.saveFile(data,filename,mime);
+   if(!String(saved).startsWith('OK:'))throw new Error(String(saved));
+   status.textContent='Archivo .ics guardado. Abriendo la importación de Google Calendar…';
+   AndroidDownload.openUrl('https://calendar.google.com/calendar/u/0/r/settings/import');
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   status.textContent='Archivo .ics descargado. Abriendo Google Calendar para importarlo…';
+   const target='https://calendar.google.com/calendar/u/0/r/settings/import';
+   const opened=window.open(target,'_blank','noopener');
+   if(!opened)status.textContent='Archivo descargado. Abre Google Calendar en Chrome y entra en Configuración → Importar y exportar → Importar.';
+  }
+ }catch(e){status.textContent='No se pudo exportar el calendario: '+(e?.message||String(e))}
+ finally{btn.disabled=false;btn.textContent=old}
 }
 document.getElementById('exportShiftCalendar').addEventListener('click',downloadShiftIcs);
 document.getElementById('openGoogleCalendar').addEventListener('click',()=>{const url='https://calendar.google.com/calendar/u/0/r/settings/importexport';if(window.AndroidDownload?.openUrl)AndroidDownload.openUrl(url);else window.open(url,'_blank','noopener')});
