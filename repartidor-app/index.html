@@ -313,9 +313,9 @@ body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos se
   </div><div id="themeStatus" class="status">Estilo actual: Gamer</div>
  </div>
  <div class="settings-group"><h3>🔊 Sonidos interactivos</h3><label class="settings-toggle"><span><b>Activar sonidos de botones</b><small>Sonidos diferentes para Repartos, Consumos, Compras y Finanzas.</small></span><input id="settingsSoundEnabled" type="checkbox" checked></label>
-  <label for="soundVolume" class="settings-volume-label"><b>Volumen de los sonidos</b><strong id="soundVolumeValue">10 / 20</strong></label>
-  <input id="soundVolume" type="range" min="1" max="20" step="1" value="10">
-  <div class="volume-scale"><span>1 · Suave</span><span>20 · Fuerte</span></div>
+  <label for="soundVolume" class="settings-volume-label"><b>Volumen de los sonidos</b><strong id="soundVolumeValue">70 / 100</strong></label>
+  <input id="soundVolume" type="range" min="1" max="100" step="1" value="70">
+  <div class="volume-scale"><span>1 · Muy suave</span><span>100 · Máximo</span></div>
   <div class="sound-test-grid"><button type="button" data-test-sound="cuaderno">🚘 Probar auto</button><button type="button" data-test-sound="consumos">🍔 Probar consumos</button><button type="button" data-test-sound="caja">🛒 Probar compras</button><button type="button" data-test-sound="gastos">🏡 Probar finanzas</button><button type="button" data-test-sound="confirm">🔔 Probar botón</button></div>
   <p class="small">El volumen controla los efectos de la aplicación. El volumen general del teléfono sigue dependiendo de Android.</p>
  </div>
@@ -887,42 +887,51 @@ async function refreshWelcomeWeather(){
 /* Sonidos configurables y distintos por módulo */
 const SOUND_PREF_KEY='pica_repartos_sonidos',SOUND_VOLUME_KEY='pica_repartos_volumen';
 let moduleSoundsEnabled=localStorage.getItem(SOUND_PREF_KEY)!=='off';
-let moduleSoundVolume=Math.max(1,Math.min(20,Number(localStorage.getItem(SOUND_VOLUME_KEY)||10)));
+let moduleSoundVolume=Math.max(1,Math.min(100,Number(localStorage.getItem(SOUND_VOLUME_KEY)||70)));
 function syncSoundButton(){const b=document.getElementById('soundToggle');if(!b)return;b.textContent=moduleSoundsEnabled?'🔊':'🔇';b.setAttribute('aria-pressed',String(moduleSoundsEnabled));b.setAttribute('aria-label',moduleSoundsEnabled?'Desactivar sonidos':'Activar sonidos');b.title=moduleSoundsEnabled?'Sonidos activados':'Sonidos desactivados'}
 function playModuleSound(kind){
  if(!moduleSoundsEnabled)return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  try{
-  const ctx=new AC(),now=ctx.currentTime,master=ctx.createGain();master.gain.value=moduleSoundVolume/20;master.connect(ctx.destination);
-  const tone=(freq,start,duration,type='sine',volume=.12,endFreq=freq)=>{
-   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,now+start);if(endFreq!==freq)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),now+start+duration);
-   gain.gain.setValueAtTime(.0001,now+start);gain.gain.exponentialRampToValueAtTime(volume,now+start+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
-   osc.connect(gain);gain.connect(master);osc.start(now+start);osc.stop(now+start+duration+.03);
+  const ctx=new AC(),now=ctx.currentTime,master=ctx.createGain();
+  const level=moduleSoundVolume/100;
+  master.gain.setValueAtTime(Math.min(.98,.08+Math.pow(level,1.65)*.90),now);master.connect(ctx.destination);
+  const tone=(freq,start,duration,type='sine',peak=.18,endFreq=freq)=>{
+   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,now+start);
+   if(endFreq!==freq)osc.frequency.exponentialRampToValueAtTime(Math.max(25,endFreq),now+start+duration);
+   gain.gain.setValueAtTime(.0001,now+start);gain.gain.exponentialRampToValueAtTime(peak,now+start+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
+   osc.connect(gain);gain.connect(master);osc.start(now+start);osc.stop(now+start+duration+.035);
   };
-  const noise=(start,duration,volume=.07,filterType='lowpass',frequency=900)=>{
+  const noise=(start,duration,peak=.12,filterType='lowpass',frequency=1200)=>{
    const size=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,size,ctx.sampleRate),data=buffer.getChannelData(0);
    for(let i=0;i<size;i++)data[i]=(Math.random()*2-1)*(1-i/size);
    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buffer;filter.type=filterType;filter.frequency.value=frequency;
-   gain.gain.setValueAtTime(.0001,now+start);gain.gain.linearRampToValueAtTime(volume,now+start+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
+   gain.gain.setValueAtTime(.0001,now+start);gain.gain.linearRampToValueAtTime(peak,now+start+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+start+duration);
    src.connect(filter);filter.connect(gain);gain.connect(master);src.start(now+start);src.stop(now+start+duration);
   };
   if(kind==='cuaderno'){
-   /* Encendido de motor, aceleración y pequeño sonido de bocina */
-   tone(48,0,.62,'sawtooth',.17,105);tone(82,.18,.62,'sawtooth',.12,185);tone(185,.48,.34,'sawtooth',.08,115);tone(520,.92,.13,'square',.045,430);
+   /* Efecto de motor: arranque, ralentí vibrante, aceleración y bocina */
+   noise(0,.16,.22,'lowpass',380);tone(42,.02,.55,'sawtooth',.34,76);tone(67,.24,.55,'sawtooth',.23,112);
+   tone(95,.52,.65,'sawtooth',.22,185);tone(180,.78,.44,'sawtooth',.15,255);
+   tone(420,1.28,.18,'square',.12,480);tone(520,1.30,.20,'triangle',.13,520);
   }else if(kind==='consumos'){
-   /* Sartén chisporroteando y campanilla de cocina */
-   noise(0,.42,.17,'highpass',2600);noise(.18,.38,.11,'highpass',3600);tone(1046,.48,.16,'sine',.11,1318);tone(1568,.65,.3,'sine',.08,1175);
+   /* Cocina: chisporroteo de plancha, golpe de utensilio y campana */
+   noise(0,.62,.26,'highpass',3200);noise(.13,.58,.21,'highpass',4400);noise(.32,.38,.17,'highpass',5200);
+   tone(240,.18,.12,'triangle',.18,160);tone(1320,.68,.18,'sine',.22,1760);tone(1760,.88,.34,'sine',.18,1320);
   }else if(kind==='caja'){
-   /* Lector de caja registradora: tecla, cajón y confirmación */
-   tone(1450,0,.07,'square',.09,900);tone(720,.13,.12,'triangle',.13,510);tone(980,.3,.18,'sine',.1,1320);
+   /* Caja registradora: teclas, apertura de cajón y campanilla */
+   tone(1550,0,.065,'square',.2,950);tone(1100,.10,.07,'square',.18,720);noise(.22,.18,.2,'bandpass',700);
+   tone(780,.43,.14,'triangle',.22,520);tone(1250,.62,.23,'sine',.2,1650);
   }else if(kind==='gastos'){
-   /* Monedas y confirmación de ahorro */
-   tone(1750,0,.1,'sine',.11,2150);tone(1320,.12,.16,'triangle',.1,1750);tone(1980,.3,.22,'sine',.09,2450);
+   /* Monedas cayendo y tintineo de ahorro */
+   tone(2100,0,.12,'sine',.2,2600);tone(1650,.10,.15,'triangle',.22,2250);tone(2480,.25,.13,'sine',.18,1900);
+   tone(1850,.43,.18,'sine',.2,2450);tone(2800,.62,.25,'sine',.17,2200);
   }else{
-   tone(660,0,.09,'sine',.1,880);tone(990,.1,.13,'sine',.08,1180);
+   tone(740,0,.10,'sine',.16,980);tone(1180,.12,.14,'sine',.14,1450);
   }
-  window.setTimeout(()=>ctx.close().catch(()=>{}),1600);
- }catch(e){/* El sonido nunca debe bloquear la aplicación. */}
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+  window.setTimeout(()=>ctx.close().catch(()=>{}),2300);
+ }catch(e){/* Los efectos nunca deben bloquear los botones. */}
 }
 document.getElementById('soundToggle').addEventListener('click',()=>{moduleSoundsEnabled=!moduleSoundsEnabled;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
 syncSoundButton();
@@ -933,12 +942,29 @@ function applyUiTheme(theme){const allowed=['claro','gamer','ejecutivo','restaur
 applyUiTheme(localStorage.getItem(UI_THEME_KEY)||'gamer');
 document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyUiTheme(b.dataset.themeChoice);playModuleSound('confirm')}));
 const soundSlider=document.getElementById('soundVolume'),soundValue=document.getElementById('soundVolumeValue'),soundEnabled=document.getElementById('settingsSoundEnabled');
-function syncSoundSettings(){if(soundSlider)soundSlider.value=String(moduleSoundVolume);if(soundValue)soundValue.textContent=moduleSoundVolume+' / 20';if(soundEnabled)soundEnabled.checked=moduleSoundsEnabled}
+function syncSoundSettings(){if(soundSlider)soundSlider.value=String(moduleSoundVolume);if(soundValue)soundValue.textContent=moduleSoundVolume+' / 100';if(soundEnabled)soundEnabled.checked=moduleSoundsEnabled}
 syncSoundSettings();
 soundSlider.addEventListener('input',()=>{moduleSoundVolume=Number(soundSlider.value);localStorage.setItem(SOUND_VOLUME_KEY,String(moduleSoundVolume));syncSoundSettings()});
 soundEnabled.addEventListener('change',()=>{moduleSoundsEnabled=soundEnabled.checked;localStorage.setItem(SOUND_PREF_KEY,moduleSoundsEnabled?'on':'off');syncSoundButton();if(moduleSoundsEnabled)playModuleSound('confirm')});
 document.querySelectorAll('[data-test-sound]').forEach(b=>b.addEventListener('click',()=>{if(!moduleSoundsEnabled){moduleSoundsEnabled=true;localStorage.setItem(SOUND_PREF_KEY,'on');syncSoundButton();syncSoundSettings()}playModuleSound(b.dataset.testSound)}));
-document.getElementById('downloadLatestApk').addEventListener('click',()=>{const url='https://github.com/quicksandyou/menu-la-pica-del-benjamin/releases/download/repartidor-apk-latest/app-debug.apk';const status=document.getElementById('downloadApkStatus');if(window.AndroidDownload?.openUrl){const result=AndroidDownload.openUrl(url);status.textContent=String(result).startsWith('OK')?'Abriendo descarga de la última APK…':'No se pudo abrir el enlace. Intenta desde el navegador.'}else{window.open(url,'_blank','noopener');status.textContent='Abriendo descarga de la última APK…'}});
+async function checkLatestRepartosApk(openDownload=false){
+ const status=document.getElementById('downloadApkStatus'),button=document.getElementById('downloadLatestApk');
+ const releaseApi='https://api.github.com/repos/quicksandyou/menu-la-pica-del-benjamin/releases/tags/repartidor-apk-latest';
+ const fallback='https://github.com/quicksandyou/menu-la-pica-del-benjamin/releases/tag/repartidor-apk-latest';
+ try{
+  if(status)status.textContent='Consultando la última versión publicada…';
+  const response=await fetch(releaseApi,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+  if(!response.ok)throw new Error('Todavía no hay una versión publicada para descargar.');
+  const release=await response.json(),asset=(release.assets||[]).find(a=>a.name==='app-debug.apk');
+  if(!asset)throw new Error('La publicación existe, pero todavía no contiene el APK.');
+  const date=release.published_at?new Date(release.published_at).toLocaleString('es-CL'):'fecha no disponible';
+  if(status)status.textContent='Última APK publicada: '+date+'. '+(release.name||'Picá Repartos');
+  if(openDownload){const url=asset.browser_download_url;if(window.AndroidDownload?.openUrl)window.AndroidDownload.openUrl(url);else window.open(url,'_blank','noopener');}
+  return release;
+ }catch(error){if(status)status.textContent=(error.message||'No se pudo consultar la versión.')+' Abre la página de versiones para revisar manualmente.';if(openDownload){if(window.AndroidDownload?.openUrl)window.AndroidDownload.openUrl(fallback);else window.open(fallback,'_blank','noopener')}return null}
+}
+document.getElementById('downloadLatestApk').addEventListener('click',()=>checkLatestRepartosApk(true));
+checkLatestRepartosApk(false);
 
 /* Calendario inteligente de turnos: OCR local, revisión manual e importación ICS */
 const SHIFT_STORE_KEY='pica_turnos_personales_v1';
@@ -1005,17 +1031,34 @@ function parseShiftPhotoWords(words){
  return found;
 }
 function addKnownRotationAfterPhoto(parsed){
- const first=parsed.map(x=>x.date).sort()[0];
- if(first!=='2026-12-28')return {added:0,note:''};
- /* Fechas expresamente confirmadas por Maximo; no se inventa el resto del año. */
- const known=[
-  ['2027-01-04','98'],['2027-01-05','LIBRE'],['2027-01-06','117'],['2027-01-07','LIBRE'],
-  ['2027-01-08','98'],['2027-01-09','18'],['2027-01-10','293'],['2027-01-11','117']
+ const anchor='2026-12-28';
+ const startDate=parsed.map(x=>x.date).sort()[0];
+ if(startDate!==anchor)return {events:parsed,added:0,note:' La proyección anual se genera solo cuando la foto contiene la semana base del 28 de diciembre de 2026.'};
+ /* Rotación semanal por filas del calendario oficial: tras Maximo siguen Nicolás,
+    Felipe, Carlos y luego vuelve a la fila base de Maximo. */
+ const weeklyRows=[
+  {employee:'Nicolás Cona',codes:['98','LIBRE','117','LIBRE','98','18','293']},
+  {employee:'Felipe Torres',codes:['117','117','LIBRE','98','LIBRE','14','294']},
+  {employee:'Carlos Leiva',codes:['LIBRE','98','98','117','86','86','LIBRE']},
+  {employee:'Maximo Palma',codes:['204','204','204','204','204','LIBRE','LIBRE']}
  ];
- const byDate=new Map(parsed.map(x=>[x.date,x]));
- known.forEach(([date,code])=>byDate.set(date,{date,code}));
- const merged=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
- return {events:merged,added:known.length,note:' Añadí también los turnos que confirmaste del 4 al 11 de enero.'};
+ const map=new Map(parsed.map(x=>[x.date,x]));
+ const base=new Date(anchor+'T12:00:00');
+ const last=new Date('2027-12-31T12:00:00');
+ let added=0;
+ for(let week=1;week<60;week++){
+  const monday=new Date(base);monday.setDate(base.getDate()+week*7);
+  if(monday>last)break;
+  const row=weeklyRows[(week-1)%weeklyRows.length];
+  for(let day=0;day<7;day++){
+   const d=new Date(monday);d.setDate(monday.getDate()+day);
+   if(d>last)break;
+   const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+   const code=row.codes[day];
+   map.set(date,{date,code,rotationSource:row.employee});added++;
+  }
+ }
+ return {events:[...map.values()].sort((a,b)=>a.date.localeCompare(b.date)),added,note:' Proyecté hasta el 31 de diciembre de 2027 siguiendo la rotación semanal de filas: Nicolás → Felipe → Carlos → Maximo. Revisa la proyección con los calendarios oficiales; si la empresa cambia la secuencia, vuelve a importar la nueva foto.'};
 }
 document.getElementById('readShiftPhoto').addEventListener('click',async()=>{
  const file=document.getElementById('shiftPhoto').files?.[0],status=document.getElementById('shiftOcrStatus'),out=document.getElementById('shiftOcrText');
