@@ -464,27 +464,29 @@ function shiftLabel(sh){const a=localDate(sh.startedAt),b=sh.endedAt?localDate(s
 async function loadActiveShift(){const shifts=await allShifts();activeShift=shifts.filter(x=>x.status==='open').sort((a,b)=>b.startedAt.localeCompare(a.startedAt))[0]||null}
 let shiftActionBusy=false;
 async function startWorkShift(){
- const msg=$('message'),btn=$('startShift'),status=$('shiftStatus');
+ const msg=$('message'),btn=$('startShift');
  if(shiftActionBusy)return;
- if(!db){if(msg)msg.textContent='La base de datos todavía está cargando. Espera unos segundos y vuelve a intentar.';return}
- if(activeShift){if(msg)msg.textContent='Ya tienes una jornada abierta. Cierra esa jornada antes de iniciar otra.';return}
- shiftActionBusy=true;if(btn){btn.disabled=true;btn.textContent='Guardando jornada…'}
+ if(!db){if(msg)msg.textContent='La base de datos no está lista. Espera unos segundos y vuelve a pulsar.';return}
+ if(activeShift){if(msg)msg.textContent='Ya existe una jornada abierta. Actualizando el estado…';try{await render()}catch(e){}return}
+ shiftActionBusy=true;
+ if(btn){btn.disabled=true;btn.textContent='Guardando…'}
  const candidate={id:makeShiftId(),startedAt:dateTime(),endedAt:null,status:'open'};
  try{
   await saveShift(candidate);
   activeShift=candidate;
-  if(status)status.textContent='🟢 Jornada en curso';
-  if(msg)msg.textContent='Jornada iniciada. Tu próximo pedido será el #1.';
-  await render();
  }catch(error){
-  activeShift=null;
-  if(msg)msg.textContent='No se pudo iniciar la jornada. Tus datos no se han borrado. Detalle: '+(error?.message||String(error));
-  if(status)status.textContent='⚠️ No se pudo guardar la jornada. Comprueba el almacenamiento del teléfono e inténtalo otra vez.';
- }finally{
+  if(msg)msg.textContent='No se pudo guardar la jornada: '+(error?.message||String(error));
   shiftActionBusy=false;
-  if(btn){btn.disabled=!!activeShift;btn.textContent='▶ Iniciar jornada'}
-  const close=$('closeShift');if(close)close.disabled=!activeShift;
+  if(btn){btn.disabled=false;btn.textContent='▶ Iniciar jornada'}
+  return;
  }
+ shiftActionBusy=false;
+ if(btn){btn.disabled=true;btn.textContent='▶ Iniciar jornada'}
+ const close=$('closeShift');if(close)close.disabled=false;
+ const status=$('shiftStatus');if(status)status.textContent='🟢 Jornada en curso';
+ const meta=$('shiftMeta');if(meta)meta.textContent='Inicio: '+new Date(candidate.startedAt).toLocaleString('es-CL')+' · Próximo pedido #1.';
+ if(msg)msg.textContent='Jornada iniciada correctamente. Tu próximo pedido será el #1.';
+ try{await render()}catch(error){if(msg)msg.textContent='Jornada iniciada y guardada. No se pudo actualizar el resumen visual: '+(error?.message||String(error));}
 }
 async function closeWorkShift(){if(!activeShift){$('message').textContent='No hay una jornada abierta para cerrar.';return}const allRows=(await all()).filter(x=>x.shiftId===activeShift.id),rows=allRows.filter(x=>!['consumption','funding','purchase'].includes(x.kind)),cons=allRows.filter(x=>x.kind==='consumption');if(!confirm('¿Cerrar esta jornada? Se guardarán '+rows.length+' carreras y '+cons.length+' consumos del local.'))return;const closed={...activeShift,status:'closed',endedAt:dateTime()};await saveShift(closed);activeShift=null;await render();await renderReport();$('message').textContent='Jornada cerrada. '+rows.length+' carreras y '+cons.length+' consumos guardados.'}
 $('startShift').onclick=null;
