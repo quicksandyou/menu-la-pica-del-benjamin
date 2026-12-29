@@ -204,6 +204,13 @@ body[data-ui-theme="premium"] .status{border-radius:12px}
 #turnos .shift-remove{padding:5px 9px;background:#7f1d1d;color:white;border:0;border-radius:8px}
 body[data-ui-theme="claro"] #turnos .settings-group{background:#fff;color:#182333;border-color:#cbd5e1}
 body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos select,body[data-ui-theme="claro"] #turnos textarea{background:#f8fafc;color:#182333;border-color:#cbd5e1}
+/* Historial prioritario: acceso inmediato desde cualquier pantalla */
+.bottom-nav .nav-history{position:relative;min-height:62px;background:linear-gradient(145deg,#ffbd22,#f07800);color:#211506;border:1px solid #ffd36a;box-shadow:0 0 0 2px #ffad2633,0 5px 15px #f28a0038;font-weight:850;transform:translateY(-5px)}
+.bottom-nav .nav-history span{font-size:11px;font-weight:900}
+.bottom-nav .nav-history small{display:block;font-size:8px;line-height:1;text-transform:uppercase;letter-spacing:.7px;font-weight:900;opacity:.82}
+.bottom-nav .nav-history.active{outline:2px solid #fff1c2;outline-offset:2px}
+.bottom-nav .nav-history:not(.active){filter:saturate(1.08)}
+@media(max-width:380px){.bottom-nav .nav-history{min-height:58px;transform:translateY(-3px)}.bottom-nav .nav-history small{font-size:7px}}
 /* Navegación configurable y espacio seguro para que no tape los botones */
 body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom))}
@@ -254,7 +261,7 @@ body[data-nav-style="top"] .bottom-nav button{min-height:48px}
  </section>
  <button type="button" class="drive-status-card" id="homeDriveButton"><span class="drive-check">☁</span><span><strong>Respaldo y sincronización</strong><small id="homeDriveStatus">Google Drive · Revisar estado</small></span><b>›</b></button>
  <nav class="bottom-nav" aria-label="Navegación principal">
-  <button type="button" class="bottom-nav-active" data-home="true">⌂<span>Inicio</span></button><button type="button" data-screen="cuaderno">🚘<span>Repartos</span></button><button type="button" data-screen="gastos">📈<span>Finanzas</span></button><button type="button" data-screen="historial">▦<span>Historial</span></button><button type="button" data-screen="ajustes">⚙<span>Ajustes</span></button>
+  <button type="button" class="bottom-nav-active" data-home="true">⌂<span>Inicio</span></button><button type="button" class="nav-history" data-screen="historial" aria-label="Abrir historial de pedidos">🗓️<span>Historial</span><small>Pedidos</small></button><button type="button" data-screen="cuaderno">🚘<span>Repartos</span></button><button type="button" data-screen="gastos">📈<span>Finanzas</span></button><button type="button" data-screen="ajustes">⚙<span>Ajustes</span></button>
  </nav>
 <section class="card screen" id="cuaderno" hidden><div class="shift-panel"><h2 style="margin:0 0 6px">🕒 Jornada de trabajo</h2><div id="shiftStatus" class="shift-status">No hay una jornada iniciada</div><div id="shiftMeta" class="shift-meta">Inicia tu turno para comenzar desde el pedido #1. Puedes trabajar después de medianoche sin mezclar jornadas.</div><div class="shift-history" style="margin-top:12px"><h3>☁️ Respaldo seguro en Google Drive</h3><div id="driveStatus" class="status">Aún no has conectado una carpeta de respaldo.</div><div class="actions"><button id="connectDrive" type="button">Conectar Google Drive</button><button id="backupDrive" type="button" class="secondary">Respaldar ahora</button><button id="restoreDrive" type="button" class="secondary">Recuperar respaldo</button></div><div class="small">Al conectar una carpeta, se guardará automáticamente una copia de carreras, consumos, jornadas y direcciones cada vez que cambien los datos y haya internet.</div></div><div class="shift-actions"><button id="startShift" type="button">▶ Iniciar jornada</button><button id="closeShift" type="button" class="danger" disabled>Cerrar jornada</button></div></div><h2>Registrar carrera</h2>
 <label for="address">Dirección</label><input id="address" list="savedAddressOptions" placeholder="Ej.: Freire 450" autocomplete="street-address"><datalist id="savedAddressOptions"></datalist><div class="small">Las direcciones que registres se recordarán para próximas carreras.</div>
