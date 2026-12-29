@@ -178,6 +178,17 @@ body[data-ui-theme="gamer"] .dashboard-tile{box-shadow:0 0 18px #19baff44,0 10px
 #turnos .shift-remove{padding:5px 9px;background:#7f1d1d;color:white;border:0;border-radius:8px}
 body[data-ui-theme="claro"] #turnos .settings-group{background:#fff;color:#182333;border-color:#cbd5e1}
 body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos select,body[data-ui-theme="claro"] #turnos textarea{background:#f8fafc;color:#182333;border-color:#cbd5e1}
+/* Navegación configurable y espacio seguro para que no tape los botones */
+body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom))}
+body[data-nav-style="compact"] .bottom-nav{padding:4px 6px;gap:2px;border-radius:15px}
+body[data-nav-style="compact"] .bottom-nav button{min-height:42px;font-size:18px;gap:1px}
+body[data-nav-style="compact"] .bottom-nav button span{font-size:9px}
+body[data-nav-style="compact"]{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+body[data-nav-style="top"]{padding-bottom:24px}
+body[data-nav-style="top"] .bottom-nav{position:sticky;top:6px;bottom:auto;left:auto;transform:none;width:100%;margin:8px auto 14px;z-index:35}
+body[data-nav-style="top"] .bottom-nav button{min-height:48px}
+.nav-options .theme-preview{font-size:20px}
 </style></head><body>
 <section id="welcomeScreen" class="welcome-screen" aria-label="Bienvenida a Picá Repartos">
  <div class="welcome-card welcome-brand-card">
@@ -311,6 +322,15 @@ body[data-ui-theme="claro"] #turnos input,body[data-ui-theme="claro"] #turnos se
    <button type="button" class="theme-choice" data-theme-choice="ejecutivo"><span class="theme-preview preview-exec">💼</span><b>Estilo ejecutivo</b><small>Profesional y sobrio</small></button>
    <button type="button" class="theme-choice" data-theme-choice="restaurante"><span class="theme-preview preview-food">🍽️</span><b>Estilo restaurante</b><small>Cálido y gastronómico</small></button>
   </div><div id="themeStatus" class="status">Estilo actual: Gamer</div>
+ </div>
+ <div class="settings-group"><h3>📱 Configuración de navegación</h3>
+  <p class="small">Prueba distintas formas de mostrar el menú. El cambio se aplica al instante y queda guardado en este teléfono.</p>
+  <div class="theme-options nav-options">
+   <button type="button" class="theme-choice" data-nav-choice="dock"><span class="theme-preview preview-food">⌂　🚘　📈</span><b>Barra inferior</b><small>Menú fijo como ahora</small></button>
+   <button type="button" class="theme-choice" data-nav-choice="compact"><span class="theme-preview preview-gamer">⌂　🚘　▦　⚙</span><b>Barra compacta</b><small>Más baja, ocupa menos espacio</small></button>
+   <button type="button" class="theme-choice" data-nav-choice="top"><span class="theme-preview preview-exec">☰　⌂　🚘　▦</span><b>Menú superior</b><small>Se mantiene arriba al desplazarte</small></button>
+  </div>
+  <div id="navStatus" class="status" aria-live="polite">Diseño de navegación actual: Barra inferior.</div>
  </div>
  <div class="settings-group"><h3>🔊 Sonidos interactivos</h3><label class="settings-toggle"><span><b>Activar sonidos de botones</b><small>Sonidos diferentes para Repartos, Consumos, Compras y Finanzas.</small></span><input id="settingsSoundEnabled" type="checkbox" checked></label>
   <label for="soundVolume" class="settings-volume-label"><b>Volumen de los sonidos</b><strong id="soundVolumeValue">70 / 100</strong></label>
@@ -1247,5 +1267,22 @@ document.getElementById('alertsButton')?.addEventListener('click',()=>{const c=d
 document.getElementById('homeTodayDate').textContent=new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'});
 
 document.querySelectorAll('input[name="paymentMethod"]').forEach(el=>{el.addEventListener("change",updateCashFields);el.addEventListener("click",updateCashFields)});$("fee").addEventListener("input",updateChangePreview);$("cashReceived").addEventListener("input",updateChangePreview);connection();updateDriveStatus();(async()=>{try{db=await openDB();connection();updateDriveStatus();await loadActiveShift();updateCashFields();await render();await renderAddresses();await refreshSavedAddressOptions();startTrackingPublisher();if(driveReady())scheduleDriveBackup();const copyHome=()=>{[['homeRaceCount','count'],['homePurchaseTotal','fundsSpent'],['homeConsumptionTotal','consumptionSpent']].forEach(([to,from])=>{const a=$(to),b=$(from);if(a&&b)a.textContent=b.textContent})};copyHome();$('homeDriveStatus').textContent=driveReady()?'Google Drive: Conectado':'Google Drive: Sin conectar';}catch(e){$('connection').textContent=navigator.onLine?'🟢 Con internet · Error al abrir almacenamiento local':'🟠 Sin internet · Error al abrir almacenamiento local';$('message').textContent='No se pudo iniciar el almacenamiento local: '+e.message}})();
+
+// Preferencia de navegación: barra inferior, compacta o superior.
+(function setupNavigationPreference(){
+ const key='picaNavigationStyle';
+ const labels={dock:'Barra inferior',compact:'Barra compacta',top:'Menú superior'};
+ const apply=value=>{
+  const mode=labels[value]?value:'dock';
+  document.body.dataset.navStyle=mode;
+  try{localStorage.setItem(key,mode)}catch(e){}
+  document.querySelectorAll('[data-nav-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.navChoice===mode));
+  const status=document.getElementById('navStatus');
+  if(status)status.textContent='Diseño de navegación actual: '+labels[mode]+'.';
+ };
+ let saved='dock';try{saved=localStorage.getItem(key)||'dock'}catch(e){}
+ apply(saved);
+ document.querySelectorAll('[data-nav-choice]').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.navChoice)));
+})();
 </script><!-- Build: acceso directo a informes y Google Maps -->
 </body></html>
